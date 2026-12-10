@@ -354,9 +354,11 @@ public class GuiConfigScreen extends GuiScreen {
                     builder.save();
                 }
             } else if (entry.kind() == ConfigEntry.Kind.INTEGER || entry.kind() == ConfigEntry.Kind.DECIMAL) {
-                draggingSlider = entry;
-                updateSlider(entry, mouseX, controlX, controlWidth);
-                builder.save();
+                if (mouseX >= controlX && mouseX <= controlX + controlWidth) {
+                    draggingSlider = entry;
+                    updateSlider(entry, mouseX, controlX, controlWidth);
+                    builder.save();
+                }
             }
             break;
         }
@@ -374,7 +376,7 @@ public class GuiConfigScreen extends GuiScreen {
     @Override
     protected void mouseMovedOrUp(int mouseX, int mouseY, int button) {
         super.mouseMovedOrUp(mouseX, mouseY, button);
-        if (button == 0 || button == -1) {
+        if (button == 0) {
             draggingSlider = null;
             if (builder != null) {
                 builder.save();
