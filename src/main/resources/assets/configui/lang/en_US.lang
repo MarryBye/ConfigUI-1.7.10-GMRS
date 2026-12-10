@@ -1,0 +1,4 @@
+configui.gui.on=On
+configui.gui.off=Off
+configui.gui.reset=Reset
+configui.gui.not_registered=No configuration screen is registered for this mod.

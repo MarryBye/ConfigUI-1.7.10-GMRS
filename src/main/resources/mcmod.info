@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "Shared in-game configuration screen for MarryBye's Minecraft 1.7.10 mods. Provides categories, toggles, sliders, text fields, and a reset action in the Minecraft style.",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "https://github.com/MarryBye/ConfigUI-1.7.10-GMRS",
+		"updateUrl": "",
+		"authorList": ["MarryBye"],
+		"credits": "",
+		"logoFile": "",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": ["gtnhlib", "hodgepodge", "angelica", "lwjgl3ify"],
+		"dependencies": [],
+		"dependants": [],
+		"useDependencyInformation": false
+	}]
+}

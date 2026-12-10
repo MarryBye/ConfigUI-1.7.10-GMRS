@@ -1,0 +1,56 @@
+package com.marrybye.configui.api;
+
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+public final class IntEntry extends ConfigEntry {
+
+    private final Supplier<Integer> getter;
+    private final Consumer<Integer> setter;
+    private final int defaultValue;
+    private final int min;
+    private final int max;
+    private final int step;
+
+    IntEntry(String labelKey, String commentKey, Supplier<Integer> getter, Consumer<Integer> setter, int defaultValue,
+        int min, int max, int step) {
+        super(labelKey, commentKey);
+        this.getter = getter;
+        this.setter = setter;
+        this.defaultValue = defaultValue;
+        this.min = min;
+        this.max = max;
+        this.step = Math.max(1, step);
+    }
+
+    @Override
+    public Kind kind() {
+        return Kind.INTEGER;
+    }
+
+    @Override
+    public float sliderValue() {
+        int value = getter.get() == null ? defaultValue : getter.get();
+        if (max == min) {
+            return 0.0F;
+        }
+        return (value - min) / (float) (max - min);
+    }
+
+    @Override
+    public void sliderValue(float value) {
+        int raw = Math.round(min + value * (max - min));
+        int snapped = min + Math.round((raw - min) / (float) step) * step;
+        setter.accept(Math.max(min, Math.min(max, snapped)));
+    }
+
+    @Override
+    public String valueText() {
+        return String.valueOf(getter.get() == null ? defaultValue : getter.get());
+    }
+
+    @Override
+    public void reset() {
+        setter.accept(defaultValue);
+    }
+}

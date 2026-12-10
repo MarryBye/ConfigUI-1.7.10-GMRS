@@ -1,0 +1,4 @@
+configui.gui.on=Вкл
+configui.gui.off=Выкл
+configui.gui.reset=Сброс
+configui.gui.not_registered=Для этого мода экран настроек не зарегистрирован.

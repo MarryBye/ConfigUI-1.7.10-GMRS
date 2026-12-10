@@ -1,0 +1,128 @@
+package com.marrybye.configui.api;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * Collects the categories and options a mod wants to expose. The mod owns all
+ * values through suppliers and consumers; the screen only reads and writes
+ * them.
+ */
+public final class ConfigScreenBuilder {
+
+    private final String modId;
+    private final String titleKey;
+    private final List<ConfigCategory> categories = new ArrayList<ConfigCategory>();
+    private Runnable saveAction = new Runnable() {
+
+        @Override
+        public void run() {}
+    };
+    private Runnable resetAction = new Runnable() {
+
+        @Override
+        public void run() {}
+    };
+
+    public ConfigScreenBuilder(String modId, String titleKey) {
+        this.modId = modId;
+        this.titleKey = titleKey;
+    }
+
+    public String modId() {
+        return modId;
+    }
+
+    public String titleKey() {
+        return titleKey;
+    }
+
+    public List<ConfigCategory> categories() {
+        return Collections.unmodifiableList(categories);
+    }
+
+    public ConfigCategory category(String id, String labelKey) {
+        ConfigCategory category = new ConfigCategory(id, labelKey);
+        categories.add(category);
+        return category;
+    }
+
+    public BooleanEntry bool(ConfigCategory category, String labelKey, String commentKey, Supplier<Boolean> getter,
+        Consumer<Boolean> setter, boolean defaultValue) {
+        BooleanEntry entry = new BooleanEntry(labelKey, commentKey, getter, setter, defaultValue);
+        category.add(entry);
+        return entry;
+    }
+
+    public IntEntry integer(ConfigCategory category, String labelKey, String commentKey, Supplier<Integer> getter,
+        Consumer<Integer> setter, int defaultValue, int min, int max) {
+        return integer(category, labelKey, commentKey, getter, setter, defaultValue, min, max, 1);
+    }
+
+    public IntEntry integer(ConfigCategory category, String labelKey, String commentKey, Supplier<Integer> getter,
+        Consumer<Integer> setter, int defaultValue, int min, int max, int step) {
+        IntEntry entry = new IntEntry(labelKey, commentKey, getter, setter, defaultValue, min, max, step);
+        category.add(entry);
+        return entry;
+    }
+
+    public FloatEntry decimal(ConfigCategory category, String labelKey, String commentKey, Supplier<Float> getter,
+        Consumer<Float> setter, float defaultValue, float min, float max) {
+        return decimal(category, labelKey, commentKey, getter, setter, defaultValue, min, max, 0.01F);
+    }
+
+    public FloatEntry decimal(ConfigCategory category, String labelKey, String commentKey, Supplier<Float> getter,
+        Consumer<Float> setter, float defaultValue, float min, float max, float step) {
+        FloatEntry entry = new FloatEntry(labelKey, commentKey, getter, setter, defaultValue, min, max, step);
+        category.add(entry);
+        return entry;
+    }
+
+    public StringEntry string(ConfigCategory category, String labelKey, String commentKey, Supplier<String> getter,
+        Consumer<String> setter, String defaultValue) {
+        StringEntry entry = new StringEntry(labelKey, commentKey, getter, setter, defaultValue);
+        category.add(entry);
+        return entry;
+    }
+
+    public <E extends Enum<E>> EnumEntry<E> enumCycle(ConfigCategory category, String labelKey, String commentKey,
+        Supplier<E> getter, Consumer<E> setter, E defaultValue, E[] values) {
+        EnumEntry<E> entry = new EnumEntry<E>(labelKey, commentKey, getter, setter, defaultValue, values);
+        category.add(entry);
+        return entry;
+    }
+
+    public ConfigScreenBuilder onSave(Runnable action) {
+        this.saveAction = action == null ? new Runnable() {
+
+            @Override
+            public void run() {}
+        } : action;
+        return this;
+    }
+
+    public ConfigScreenBuilder onReset(Runnable action) {
+        this.resetAction = action == null ? new Runnable() {
+
+            @Override
+            public void run() {}
+        } : action;
+        return this;
+    }
+
+    public void save() {
+        saveAction.run();
+    }
+
+    public void resetAll() {
+        for (ConfigCategory category : categories) {
+            for (ConfigEntry entry : category.entries()) {
+                entry.reset();
+            }
+        }
+        resetAction.run();
+    }
+}
