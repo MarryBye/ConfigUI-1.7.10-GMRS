@@ -20,6 +20,9 @@ public final class UiBackground extends UiComponent {
         Minecraft.getMinecraft()
             .getTextureManager()
             .bindTexture(Gui.optionsBackground);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_FOG);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
         float unit = 32.0F;

@@ -60,6 +60,7 @@ public final class UiButton extends UiComponent {
             contentX += iconSize + gap;
         }
         if (!label.isEmpty()) {
+            UiSprites.enableBlend();
             font.drawStringWithShadow(label, contentX, contentY, color);
         }
     }

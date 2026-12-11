@@ -79,6 +79,7 @@ public final class UiTextButton extends UiComponent {
                 display = font.trimStringToWidth(label, maxTextWidth - 6) + "...";
             }
             int color = !enabled ? UiTheme.TEXT_DISABLED : selected || hovered ? UiTheme.TEXT_SELECTED : UiTheme.TEXT;
+            UiSprites.enableBlend();
             font.drawStringWithShadow(display, x + lead, y + (height - 8) / 2, color);
         }
         if (trailingIcon != null) {

@@ -53,6 +53,7 @@ public final class UiSlider extends UiComponent {
 
         if (!valueLabel.isEmpty()) {
             FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+            UiSprites.enableBlend();
             int color = !enabled ? UiTheme.TEXT_DISABLED : hovered ? UiTheme.TEXT_HOVER : UiTheme.TEXT;
             int textX = x + (width - font.getStringWidth(valueLabel)) / 2;
             font.drawStringWithShadow(valueLabel, textX, y + (height - 8) / 2, color);

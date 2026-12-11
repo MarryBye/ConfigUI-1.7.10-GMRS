@@ -58,6 +58,7 @@ public final class UiTextField extends UiComponent {
         field.xPosition = x + 4;
         field.yPosition = y + (height - 8) / 2;
         field.width = Math.max(1, width - 8);
+        UiSprites.enableBlend();
         field.drawTextBox();
     }
 

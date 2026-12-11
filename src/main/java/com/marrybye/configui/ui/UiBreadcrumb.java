@@ -53,6 +53,7 @@ public final class UiBreadcrumb extends UiComponent {
             return;
         }
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        UiSprites.enableBlend();
         List<Segment> display = segments;
         String separator = " > ";
         int separatorWidth = font.getStringWidth(separator);

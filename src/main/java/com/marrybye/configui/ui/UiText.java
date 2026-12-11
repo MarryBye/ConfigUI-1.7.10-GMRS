@@ -74,6 +74,7 @@ public final class UiText extends UiComponent {
         }
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         List<String> lines = lines();
+        UiSprites.enableBlend();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
             if (trimWidth > 0 && font.getStringWidth(line) > trimWidth) {

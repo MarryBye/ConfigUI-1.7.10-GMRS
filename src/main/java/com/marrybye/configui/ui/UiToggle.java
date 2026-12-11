@@ -58,6 +58,7 @@ public final class UiToggle extends UiComponent {
         Gui.drawRect(knobX + knobWidth - 1, knobY, knobX + knobWidth, knobY + knobHeight, UiTheme.KNOB_DARK);
 
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        UiSprites.enableBlend();
         String label = StatCollector.translateToLocal(value ? "configui.gui.on" : "configui.gui.off");
         int labelWidth = font.getStringWidth(label);
         int labelX = value ? x + 4 + (width - knobWidth - 8 - labelWidth) / 2

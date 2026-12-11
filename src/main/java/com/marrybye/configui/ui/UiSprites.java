@@ -16,13 +16,19 @@ public final class UiSprites {
 
     private UiSprites() {}
 
+    /** Puts OpenGL into the blend state used by Minecraft GUI text and sprites. */
+    public static void enableBlend() {
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
     public static void drawTexture(ResourceLocation texture, int x, int y, int width, int height, int u, int v,
         int uWidth, int vHeight, int textureWidth, int textureHeight) {
         Minecraft.getMinecraft()
             .getTextureManager()
             .bindTexture(texture);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        enableBlend();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         float u0 = (float) u / (float) textureWidth;
         float u1 = (float) (u + uWidth) / (float) textureWidth;
