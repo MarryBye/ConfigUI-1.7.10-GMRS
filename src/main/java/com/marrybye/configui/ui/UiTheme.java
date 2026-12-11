@@ -12,8 +12,7 @@ public final class UiTheme {
     public static final int TEXT_MUTED = 0xFFA0A0A0;
     public static final int TEXT_DISABLED = 0xFF707070;
     public static final int TEXT_HOVER = 0xFFFFFFE0;
-    public static final int TEXT_SELECTED = 0xFFFF55;
-    public static final int TEXT_CHANGED = 0xFFFF55;
+    public static final int TEXT_SELECTED = 0xFFFFFF55;
     public static final int TEXT_ON = 0xFF55FF55;
 
     public static final int PANEL_BG = 0x66000000;
