@@ -120,6 +120,7 @@ public class GuiConfigScreen extends GuiScreen {
         hint.x = rightPanel.contentX() + 2;
         hint.y = rightPanel.contentY() + 4;
         hint.width = Math.max(0, rightPanel.contentWidth() - 4);
+        hint.setWrapWidth(hint.width);
 
         int gap = 4;
         int closeWidth = 64;

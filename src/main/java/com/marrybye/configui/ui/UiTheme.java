@@ -17,6 +17,7 @@ public final class UiTheme {
 
     public static final int PANEL_BG = 0x66000000;
     public static final int PANEL_BORDER = 0x40FFFFFF;
+    public static final int DIALOG_BG = 0xF0101010;
 
     public static final int ROW_HOVER = 0x22FFFFFF;
     public static final int ROW_DIVIDER = 0x18FFFFFF;

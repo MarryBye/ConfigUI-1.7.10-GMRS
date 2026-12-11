@@ -77,7 +77,7 @@ public final class UiModal extends UiComponent {
         Gui.drawRect(0, 0, width, height, UiTheme.OVERLAY);
         int panelX = (width - panelWidth) / 2;
         int panelY = (height - panelHeight) / 2;
-        Gui.drawRect(panelX, panelY, panelX + panelWidth, panelY + panelHeight, UiTheme.PANEL_BG);
+        Gui.drawRect(panelX, panelY, panelX + panelWidth, panelY + panelHeight, UiTheme.DIALOG_BG);
         Gui.drawRect(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF000000);
         Gui.drawRect(panelX, panelY + panelHeight - 1, panelX + panelWidth, panelY + panelHeight, 0xFF000000);
         Gui.drawRect(panelX, panelY, panelX + 1, panelY + panelHeight, 0xFF000000);
