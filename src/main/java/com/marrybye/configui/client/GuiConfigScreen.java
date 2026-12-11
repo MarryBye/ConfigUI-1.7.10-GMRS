@@ -59,7 +59,7 @@ public class GuiConfigScreen extends GuiScreen {
         buttonList.clear();
 
         provider = ConfigUiRegistry.get(modId);
-        if (provider != null) {
+        if (builder == null && provider != null) {
             builder = new ConfigScreenBuilder(provider.getModId(), provider.getTitleKey());
             provider.build(builder);
         }
