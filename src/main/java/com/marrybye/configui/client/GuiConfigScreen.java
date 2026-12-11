@@ -3,7 +3,6 @@ package com.marrybye.configui.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
@@ -17,17 +16,27 @@ import com.marrybye.configui.api.ConfigScreenBuilder;
 import com.marrybye.configui.api.ConfigScreenProvider;
 import com.marrybye.configui.api.ConfigUiRegistry;
 import com.marrybye.configui.ui.UiBackground;
+import com.marrybye.configui.ui.UiBreadcrumb;
 import com.marrybye.configui.ui.UiButton;
 import com.marrybye.configui.ui.UiComponent;
+import com.marrybye.configui.ui.UiIcons;
+import com.marrybye.configui.ui.UiLayout;
 import com.marrybye.configui.ui.UiModal;
 import com.marrybye.configui.ui.UiOptionRow;
+import com.marrybye.configui.ui.UiPanel;
 import com.marrybye.configui.ui.UiScrollList;
 import com.marrybye.configui.ui.UiSlider;
 import com.marrybye.configui.ui.UiText;
+import com.marrybye.configui.ui.UiTextButton;
 import com.marrybye.configui.ui.UiTextField;
 import com.marrybye.configui.ui.UiTheme;
 import com.marrybye.configui.ui.UiToggle;
 
+/**
+ * Composes the shared screen from dumb components. It owns navigation state and
+ * staged config values, but all drawing and input details live in the ui
+ * package.
+ */
 public class GuiConfigScreen extends GuiScreen {
 
     private final GuiScreen parentScreen;
@@ -35,16 +44,24 @@ public class GuiConfigScreen extends GuiScreen {
 
     private ConfigScreenProvider provider;
     private ConfigScreenBuilder builder;
-    private int selectedCategory;
+    private UiLayout layout;
+
+    private final List<ConfigCategory> groupPath = new ArrayList<ConfigCategory>();
+    private ConfigCategory selectedCategory;
 
     private final UiBackground background = new UiBackground();
-    private final UiText title = new UiText("").setShadow(true);
-    private final List<UiButton> categoryButtons = new ArrayList<UiButton>();
-    private final UiScrollList list = new UiScrollList();
-    private final UiButton resetButton = new UiButton("");
-    private final UiButton applyButton = new UiButton("");
-    private final UiButton closeButton = new UiButton("");
-    private final UiText changedText = new UiText("");
+    private final UiBreadcrumb breadcrumb = new UiBreadcrumb();
+    private final UiPanel leftPanel = new UiPanel();
+    private final UiPanel rightPanel = new UiPanel();
+    private final UiScrollList categoryList = new UiScrollList()
+        .setRowHeight(UiTheme.CATEGORY_HEIGHT + UiTheme.CATEGORY_GAP);
+    private final UiScrollList optionList = new UiScrollList().setRowHeight(UiTheme.ROW_HEIGHT);
+    private final UiText hint = new UiText("").setShadow(true)
+        .setColor(UiTheme.TEXT_MUTED);
+    private final UiButton resetButton = new UiButton("").setIcon(UiIcons.ARROW_LEFT);
+    private final UiButton applyButton = new UiButton("").setIcon(UiIcons.CHECK);
+    private final UiButton closeButton = new UiButton("").setIcon(UiIcons.CROSS);
+    private final UiText changedText = new UiText("").setShadow(true);
     private final UiModal modal = new UiModal();
 
     private final List<UiOptionRow> rows = new ArrayList<UiOptionRow>();
@@ -64,65 +81,55 @@ public class GuiConfigScreen extends GuiScreen {
             builder = new ConfigScreenBuilder(provider.getModId(), provider.getTitleKey());
             provider.build(builder);
         }
+        layout = UiLayout.compute(width, height);
 
-        title.setText(provider == null ? translate("configui.gui.not_registered") : translate(provider.getTitleKey()));
-
-        int margin = UiTheme.MARGIN;
-        int top = UiTheme.TOP_BAR;
-        int bottom = height - UiTheme.BOTTOM_BAR;
-
-        background.setBars(top, UiTheme.BOTTOM_BAR);
         background.x = 0;
         background.y = 0;
         background.width = width;
         background.height = height;
 
-        title.x = margin;
-        title.y = 12;
-        title.width = width - margin * 2;
-        title.height = 10;
+        breadcrumb.x = layout.margin;
+        breadcrumb.y = layout.breadcrumbY;
+        breadcrumb.width = width - layout.margin * 2;
+        breadcrumb.height = 12;
 
-        categoryButtons.clear();
-        if (builder != null) {
-            for (int i = 0; i < builder.categories()
-                .size(); i++) {
-                ConfigCategory category = builder.categories()
-                    .get(i);
-                final int index = i;
-                UiButton button = new UiButton(translate(category.labelKey()));
-                button.x = margin;
-                button.y = top + 8 + i * (UiTheme.CATEGORY_HEIGHT + UiTheme.CATEGORY_GAP);
-                button.width = UiTheme.CATEGORY_WIDTH;
-                button.height = UiTheme.CATEGORY_HEIGHT;
-                button.setOnPress(new Runnable() {
+        leftPanel.x = layout.leftX;
+        leftPanel.y = layout.leftY;
+        leftPanel.width = layout.leftWidth;
+        leftPanel.height = layout.leftHeight;
+        leftPanel.clearChildren()
+            .add(categoryList);
 
-                    @Override
-                    public void run() {
-                        selectedCategory = index;
-                        rebuildRows();
-                    }
-                });
-                categoryButtons.add(button);
-            }
-        }
+        rightPanel.x = layout.rightX;
+        rightPanel.y = layout.rightY;
+        rightPanel.width = layout.rightWidth;
+        rightPanel.height = layout.rightHeight;
+        rightPanel.clearChildren()
+            .add(optionList);
 
-        int rightX = margin + UiTheme.CATEGORY_WIDTH + 12;
-        int rightWidth = width - rightX - margin;
-        list.x = rightX;
-        list.y = top + 8;
-        list.width = rightWidth;
-        list.height = bottom - list.y - 8;
+        categoryList.x = leftPanel.contentX();
+        categoryList.y = leftPanel.contentY();
+        categoryList.width = leftPanel.contentWidth();
+        categoryList.height = leftPanel.contentHeight();
 
-        int buttonY = height - UiTheme.BOTTOM_BAR + 14;
-        int buttonHeight = UiTheme.BUTTON_HEIGHT;
-        int closeWidth = 72;
-        int applyWidth = 88;
-        int resetWidth = 76;
-        int gap = 6;
-        closeButton.x = width - margin - closeWidth;
+        optionList.x = rightPanel.contentX();
+        optionList.y = rightPanel.contentY();
+        optionList.width = rightPanel.contentWidth();
+        optionList.height = rightPanel.contentHeight();
+
+        hint.x = rightPanel.contentX() + 2;
+        hint.y = rightPanel.contentY() + 4;
+        hint.width = Math.max(0, rightPanel.contentWidth() - 4);
+
+        int gap = 4;
+        int closeWidth = 64;
+        int applyWidth = 78;
+        int resetWidth = 78;
+        int buttonY = layout.buttonY;
+        closeButton.x = width - layout.margin - closeWidth;
         closeButton.y = buttonY;
         closeButton.width = closeWidth;
-        closeButton.height = buttonHeight;
+        closeButton.height = UiTheme.BUTTON_HEIGHT;
         closeButton.setLabel(translate("configui.gui.close"));
         closeButton.setOnPress(new Runnable() {
 
@@ -135,7 +142,7 @@ public class GuiConfigScreen extends GuiScreen {
         applyButton.x = closeButton.x - gap - applyWidth;
         applyButton.y = buttonY;
         applyButton.width = applyWidth;
-        applyButton.height = buttonHeight;
+        applyButton.height = UiTheme.BUTTON_HEIGHT;
         applyButton.setLabel(translate("configui.gui.apply"));
         applyButton.setOnPress(new Runnable() {
 
@@ -150,7 +157,7 @@ public class GuiConfigScreen extends GuiScreen {
         resetButton.x = applyButton.x - gap - resetWidth;
         resetButton.y = buttonY;
         resetButton.width = resetWidth;
-        resetButton.height = buttonHeight;
+        resetButton.height = UiTheme.BUTTON_HEIGHT;
         resetButton.setLabel(translate("configui.gui.reset"));
         resetButton.setOnPress(new Runnable() {
 
@@ -162,12 +169,12 @@ public class GuiConfigScreen extends GuiScreen {
             }
         });
 
-        changedText.x = margin;
+        changedText.x = layout.margin;
         changedText.y = buttonY + 6;
-        changedText.width = resetButton.x - margin - 8;
+        changedText.width = Math.max(0, resetButton.x - layout.margin - 8);
         changedText.height = 10;
 
-        modal.setPanelSize(Math.min(320, width - 40), 130);
+        modal.setPanelSize(Math.min(310, width - 30), 122);
         modal.setTitle(translate("configui.gui.unsaved.title"));
         modal.setMessage(translate("configui.gui.unsaved.message"));
         modal.setStayLabel(translate("configui.gui.unsaved.stay"));
@@ -181,37 +188,143 @@ public class GuiConfigScreen extends GuiScreen {
             }
         });
 
-        rebuildRows();
+        if (builder != null && selectedCategory == null && groupPath.isEmpty()) {
+            selectInitialCategory();
+        }
+        rebuildAll();
     }
 
-    @Override
-    public void onGuiClosed() {
-        Keyboard.enableRepeatEvents(false);
+    private void selectInitialCategory() {
+        for (ConfigCategory category : builder.categories()) {
+            if (!category.hasChildren()) {
+                selectedCategory = category;
+                return;
+            }
+        }
+    }
+
+    private void rebuildAll() {
+        rebuildBreadcrumb();
+        rebuildCategories();
+        rebuildRows();
+        updateStatus();
+    }
+
+    private void rebuildBreadcrumb() {
+        List<UiBreadcrumb.Segment> segments = new ArrayList<UiBreadcrumb.Segment>();
+        String title = provider == null ? translate("configui.gui.not_registered") : translate(provider.getTitleKey());
+        segments.add(new UiBreadcrumb.Segment(title, new Runnable() {
+
+            @Override
+            public void run() {
+                groupPath.clear();
+                selectedCategory = null;
+                rebuildAll();
+            }
+        }));
+        for (int i = 0; i < groupPath.size(); i++) {
+            final int index = i;
+            ConfigCategory group = groupPath.get(i);
+            segments.add(new UiBreadcrumb.Segment(translate(group.labelKey()), new Runnable() {
+
+                @Override
+                public void run() {
+                    while (groupPath.size() > index + 1) {
+                        groupPath.remove(groupPath.size() - 1);
+                    }
+                    selectedCategory = null;
+                    rebuildAll();
+                }
+            }));
+        }
+        if (selectedCategory != null) {
+            segments.add(new UiBreadcrumb.Segment(translate(selectedCategory.labelKey()), null));
+        }
+        breadcrumb.setSegments(segments);
+    }
+
+    private List<ConfigCategory> currentCategories() {
+        if (builder == null) {
+            return new ArrayList<ConfigCategory>();
+        }
+        if (groupPath.isEmpty()) {
+            return builder.categories();
+        }
+        return groupPath.get(groupPath.size() - 1)
+            .children();
+    }
+
+    private void rebuildCategories() {
+        List<UiComponent> children = new ArrayList<UiComponent>();
+        if (builder != null && !groupPath.isEmpty()) {
+            UiTextButton back = new UiTextButton(translate("configui.gui.back"));
+            back.setIcon(UiIcons.ARROW_LEFT);
+            back.setOnPress(new Runnable() {
+
+                @Override
+                public void run() {
+                    if (!groupPath.isEmpty()) {
+                        groupPath.remove(groupPath.size() - 1);
+                    }
+                    selectedCategory = null;
+                    rebuildAll();
+                }
+            });
+            children.add(back);
+        }
+        for (final ConfigCategory category : currentCategories()) {
+            UiTextButton button = new UiTextButton(translate(category.labelKey()));
+            button.setIcon(category.icon());
+            button.setSelected(category == selectedCategory);
+            if (category.hasChildren()) {
+                button.setTrailingIcon(UiIcons.ARROW_RIGHT);
+            }
+            button.setOnPress(new Runnable() {
+
+                @Override
+                public void run() {
+                    if (category.hasChildren()) {
+                        groupPath.add(category);
+                        selectedCategory = null;
+                    } else {
+                        selectedCategory = category;
+                    }
+                    rebuildAll();
+                }
+            });
+            children.add(button);
+        }
+        categoryList.setScroll(0);
+        categoryList.setChildren(children);
     }
 
     private void rebuildRows() {
         rows.clear();
-        list.setChildren(new ArrayList<UiComponent>(rows));
-        if (builder == null || builder.categories()
-            .isEmpty()) {
-            refreshRows();
+        if (builder == null) {
+            hint.setText(translate("configui.gui.not_registered"));
+            hint.visible = true;
+            optionList.setChildren(new ArrayList<UiComponent>());
             return;
         }
-        if (selectedCategory >= builder.categories()
-            .size()) {
-            selectedCategory = 0;
+        if (selectedCategory == null) {
+            hint.setText(translate("configui.gui.select_category"));
+            hint.visible = true;
+            optionList.setChildren(new ArrayList<UiComponent>());
+            return;
         }
-        for (int i = 0; i < categoryButtons.size(); i++) {
-            categoryButtons.get(i)
-                .setSelected(i == selectedCategory);
+        if (selectedCategory.entries()
+            .isEmpty()) {
+            hint.setText(translate("configui.gui.empty_category"));
+            hint.visible = true;
+            optionList.setChildren(new ArrayList<UiComponent>());
+            return;
         }
-        ConfigCategory category = builder.categories()
-            .get(selectedCategory);
-        for (ConfigEntry entry : category.entries()) {
+        hint.visible = false;
+        for (ConfigEntry entry : selectedCategory.entries()) {
             rows.add(buildRow(entry));
         }
-        list.setChildren(new ArrayList<UiComponent>(rows));
-        refreshRows();
+        optionList.setScroll(0);
+        optionList.setChildren(new ArrayList<UiComponent>(rows));
     }
 
     private UiOptionRow buildRow(final ConfigEntry entry) {
@@ -277,13 +390,13 @@ public class GuiConfigScreen extends GuiScreen {
             case BOOLEAN:
                 return UiTheme.TOGGLE_WIDTH;
             case ENUM:
-                return 120;
+                return 100;
             case STRING:
-                return 180;
+                return 130;
             case INTEGER:
             case DECIMAL:
             default:
-                return 190;
+                return 130;
         }
     }
 
@@ -297,22 +410,11 @@ public class GuiConfigScreen extends GuiScreen {
 
     private void refreshRows() {
         if (builder == null) {
-            applyButton.enabled = false;
-            resetButton.enabled = false;
-            changedText.setText(translate("configui.gui.no_changes"));
+            updateStatus();
             return;
         }
-        if (!builder.categories()
-            .isEmpty()) {
-            selectedCategory = Math.max(
-                0,
-                Math.min(
-                    selectedCategory,
-                    builder.categories()
-                        .size() - 1));
-            ConfigCategory category = builder.categories()
-                .get(selectedCategory);
-            List<ConfigEntry> entries = category.entries();
+        if (selectedCategory != null) {
+            List<ConfigEntry> entries = selectedCategory.entries();
             for (int i = 0; i < rows.size() && i < entries.size(); i++) {
                 ConfigEntry entry = entries.get(i);
                 UiOptionRow row = rows.get(i);
@@ -320,13 +422,7 @@ public class GuiConfigScreen extends GuiScreen {
                 updateControl(row, entry);
             }
         }
-
-        int changes = builder.changedCount();
-        applyButton.enabled = changes > 0;
-        resetButton.enabled = true;
-        changedText.setText(
-            changes == 0 ? translate("configui.gui.no_changes")
-                : StatCollector.translateToLocalFormatted("configui.gui.changed", changes));
+        updateStatus();
     }
 
     private void updateControl(UiOptionRow row, ConfigEntry entry) {
@@ -346,17 +442,24 @@ public class GuiConfigScreen extends GuiScreen {
         }
     }
 
+    private void updateStatus() {
+        int changes = builder == null ? 0 : builder.changedCount();
+        applyButton.enabled = builder != null && changes > 0;
+        resetButton.enabled = builder != null;
+        changedText.setText(
+            changes == 0 ? translate("configui.gui.no_changes")
+                : StatCollector.translateToLocalFormatted("configui.gui.changed", changes));
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         background.render(mouseX, mouseY);
-        Gui.drawRect(0, UiTheme.TOP_BAR - 1, width, UiTheme.TOP_BAR, 0x40FFFFFF);
-        Gui.drawRect(0, height - UiTheme.BOTTOM_BAR, width, height - UiTheme.BOTTOM_BAR + 1, 0x40FFFFFF);
-        title.render(mouseX, mouseY);
-
-        for (UiButton button : categoryButtons) {
-            button.render(mouseX, mouseY);
+        breadcrumb.render(mouseX, mouseY);
+        leftPanel.render(mouseX, mouseY);
+        rightPanel.render(mouseX, mouseY);
+        if (hint.visible) {
+            hint.render(mouseX, mouseY);
         }
-        list.render(mouseX, mouseY);
 
         resetButton.render(mouseX, mouseY);
         applyButton.render(mouseX, mouseY);
@@ -367,7 +470,7 @@ public class GuiConfigScreen extends GuiScreen {
         if (hovered != null && !hovered.getTooltip()
             .isEmpty() && !modal.isOpen()) {
             drawHoveringText(
-                fontRendererObj.listFormattedStringToWidth(hovered.getTooltip(), 220),
+                fontRendererObj.listFormattedStringToWidth(hovered.getTooltip(), 200),
                 mouseX,
                 mouseY,
                 fontRendererObj);
@@ -379,10 +482,7 @@ public class GuiConfigScreen extends GuiScreen {
     }
 
     private UiOptionRow hoveredRow(int mouseX, int mouseY) {
-        if (!list.visible || mouseX < list.x
-            || mouseX >= list.x + list.width
-            || mouseY < list.y
-            || mouseY >= list.y + list.height) {
+        if (selectedCategory == null || !optionList.visible || !optionList.contains(mouseX, mouseY)) {
             return null;
         }
         for (UiOptionRow row : rows) {
@@ -395,7 +495,8 @@ public class GuiConfigScreen extends GuiScreen {
 
     @Override
     public void updateScreen() {
-        list.tick();
+        categoryList.tick();
+        optionList.tick();
     }
 
     @Override
@@ -405,13 +506,14 @@ public class GuiConfigScreen extends GuiScreen {
             return;
         }
         blurTextFields();
-        if (list.mouseClicked(mouseX, mouseY, button)) {
+        if (breadcrumb.mouseClicked(mouseX, mouseY, button)) {
             return;
         }
-        for (UiButton category : categoryButtons) {
-            if (category.mouseClicked(mouseX, mouseY, button)) {
-                return;
-            }
+        if (leftPanel.mouseClicked(mouseX, mouseY, button)) {
+            return;
+        }
+        if (rightPanel.mouseClicked(mouseX, mouseY, button)) {
+            return;
         }
         if (resetButton.mouseClicked(mouseX, mouseY, button) || applyButton.mouseClicked(mouseX, mouseY, button)
             || closeButton.mouseClicked(mouseX, mouseY, button)) {
@@ -426,10 +528,8 @@ public class GuiConfigScreen extends GuiScreen {
             modal.mouseReleased(mouseX, mouseY, button);
             return;
         }
-        list.mouseReleased(mouseX, mouseY, button);
-        for (UiButton category : categoryButtons) {
-            category.mouseReleased(mouseX, mouseY, button);
-        }
+        leftPanel.mouseReleased(mouseX, mouseY, button);
+        rightPanel.mouseReleased(mouseX, mouseY, button);
         resetButton.mouseReleased(mouseX, mouseY, button);
         applyButton.mouseReleased(mouseX, mouseY, button);
         closeButton.mouseReleased(mouseX, mouseY, button);
@@ -439,7 +539,7 @@ public class GuiConfigScreen extends GuiScreen {
     @Override
     protected void mouseClickMove(int mouseX, int mouseY, int button, long timeSinceLastClick) {
         if (!modal.isOpen()) {
-            list.mouseDragged(mouseX, mouseY, button, timeSinceLastClick);
+            rightPanel.mouseDragged(mouseX, mouseY, button, timeSinceLastClick);
         }
         super.mouseClickMove(mouseX, mouseY, button, timeSinceLastClick);
     }
@@ -447,11 +547,19 @@ public class GuiConfigScreen extends GuiScreen {
     @Override
     public void handleMouseInput() {
         super.handleMouseInput();
-        if (!modal.isOpen()) {
-            int wheel = Mouse.getEventDWheel();
-            if (wheel != 0) {
-                list.mouseScrolled(wheel);
-            }
+        if (modal.isOpen()) {
+            return;
+        }
+        int wheel = Mouse.getEventDWheel();
+        if (wheel == 0) {
+            return;
+        }
+        int mouseX = Mouse.getEventX() * width / mc.displayWidth;
+        int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
+        if (leftPanel.contains(mouseX, mouseY)) {
+            categoryList.mouseScrolled(wheel);
+        } else if (rightPanel.contains(mouseX, mouseY)) {
+            optionList.mouseScrolled(wheel);
         }
     }
 
@@ -467,7 +575,7 @@ public class GuiConfigScreen extends GuiScreen {
             requestClose();
             return;
         }
-        list.keyTyped(typedChar, keyCode);
+        optionList.keyTyped(typedChar, keyCode);
     }
 
     private void requestClose() {

@@ -30,6 +30,10 @@ public abstract class UiComponent {
 
     public void tick() {}
 
+    public boolean contains(int mouseX, int mouseY) {
+        return inside(mouseX, mouseY, x, y, width, height);
+    }
+
     protected static boolean inside(int mouseX, int mouseY, int x, int y, int width, int height) {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }

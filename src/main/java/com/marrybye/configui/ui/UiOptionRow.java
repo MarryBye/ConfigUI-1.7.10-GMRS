@@ -10,17 +10,12 @@ public final class UiOptionRow extends UiComponent {
     private String tooltip = "";
 
     public UiOptionRow(String label) {
-        this.label = new UiText(label);
+        this.label = new UiText(label).setShadow(true);
         this.height = UiTheme.ROW_HEIGHT;
     }
 
     public UiOptionRow setLabel(String label) {
         this.label.setText(label);
-        return this;
-    }
-
-    public UiOptionRow setLabelColor(int color) {
-        this.label.setColor(color);
         return this;
     }
 
@@ -58,18 +53,21 @@ public final class UiOptionRow extends UiComponent {
         }
         boolean hovered = isHovered(mouseX, mouseY);
         if (hovered) {
-            Gui.drawRect(x, y, x + width, y + height, UiTheme.ROW_HOVER);
+            Gui.drawRect(x, y + 1, x + width, y + height - 1, UiTheme.ROW_HOVER);
         }
         Gui.drawRect(x, y + height - 1, x + width, y + height, UiTheme.ROW_DIVIDER);
 
-        label.x = x + 4;
-        label.y = y + 8;
-        label.width = width - controlWidth - 12;
+        int padding = 6;
+        int labelWidth = Math.max(0, width - controlWidth - padding * 2);
+        label.x = x + padding;
+        label.y = y + (height - 8) / 2;
+        label.width = labelWidth;
         label.height = 10;
+        label.setTrimWidth(labelWidth);
         label.render(mouseX, mouseY);
 
         if (control != null) {
-            control.x = x + width - controlWidth - 4;
+            control.x = x + width - controlWidth - padding;
             control.y = y + (height - control.height) / 2;
             control.width = controlWidth;
             control.render(mouseX, mouseY);

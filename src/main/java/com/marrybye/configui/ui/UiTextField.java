@@ -12,7 +12,7 @@ public final class UiTextField extends UiComponent {
     private Consumer<String> onChange;
 
     public UiTextField() {
-        this.field = new GuiTextField(Minecraft.getMinecraft().fontRenderer, 0, 0, 100, UiTheme.TEXT_FIELD_HEIGHT - 4);
+        this.field = new GuiTextField(Minecraft.getMinecraft().fontRenderer, 0, 0, 100, 12);
         this.field.setEnableBackgroundDrawing(false);
         this.field.setTextColor(UiTheme.TEXT);
         this.field.setDisabledTextColour(UiTheme.TEXT_MUTED);
@@ -47,7 +47,8 @@ public final class UiTextField extends UiComponent {
         if (!visible) {
             return;
         }
-        int border = field.isFocused() ? UiTheme.FIELD_BORDER_FOCUSED : UiTheme.FIELD_BORDER;
+        int border = !enabled ? UiTheme.TEXT_DISABLED
+            : field.isFocused() ? UiTheme.FIELD_BORDER_FOCUSED : UiTheme.FIELD_BORDER;
         Gui.drawRect(x, y, x + width, y + height, UiTheme.FIELD_BG);
         Gui.drawRect(x, y, x + width, y + 1, border);
         Gui.drawRect(x, y + height - 1, x + width, y + height, border);
@@ -55,8 +56,8 @@ public final class UiTextField extends UiComponent {
         Gui.drawRect(x + width - 1, y, x + width, y + height, border);
 
         field.xPosition = x + 4;
-        field.yPosition = y + (height - 8) / 2 + 1;
-        field.width = width - 8;
+        field.yPosition = y + (height - 8) / 2;
+        field.width = Math.max(1, width - 8);
         field.drawTextBox();
     }
 

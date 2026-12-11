@@ -16,7 +16,7 @@ public final class UiScrollList extends UiComponent {
     private int rowHeight = UiTheme.ROW_HEIGHT;
 
     public UiScrollList setRowHeight(int rowHeight) {
-        this.rowHeight = rowHeight;
+        this.rowHeight = Math.max(1, rowHeight);
         return this;
     }
 
@@ -25,7 +25,7 @@ public final class UiScrollList extends UiComponent {
         if (children != null) {
             this.children.addAll(children);
         }
-        this.scroll = Math.min(scroll, maxScroll());
+        this.scroll = Math.max(0, Math.min(scroll, maxScroll()));
         return this;
     }
 
@@ -35,6 +35,11 @@ public final class UiScrollList extends UiComponent {
 
     public int getScroll() {
         return scroll;
+    }
+
+    public UiScrollList setScroll(int scroll) {
+        this.scroll = Math.max(0, Math.min(scroll, maxScroll()));
+        return this;
     }
 
     private int contentHeight() {
@@ -56,7 +61,7 @@ public final class UiScrollList extends UiComponent {
 
     @Override
     public void render(int mouseX, int mouseY) {
-        if (!visible) {
+        if (!visible || width <= 0 || height <= 0) {
             return;
         }
         layout();
@@ -66,16 +71,20 @@ public final class UiScrollList extends UiComponent {
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(x * scale, mc.displayHeight - (y + height) * scale, width * scale, height * scale);
         for (UiComponent child : children) {
-            child.render(mouseX, mouseY);
+            if (child.y + child.height > y && child.y < y + height) {
+                child.render(mouseX, mouseY);
+            }
         }
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
         if (maxScroll() > 0) {
             int trackX = x + width - 3;
-            Gui.drawRect(trackX, y, trackX + 3, y + height, UiTheme.BUTTON_BG);
+            Gui.drawRect(trackX, y, trackX + 3, y + height, UiTheme.TRACK_BG);
             int thumbHeight = Math.max(12, (int) (height * (height / (float) contentHeight())));
             int thumbY = y + (int) ((height - thumbHeight) * (scroll / (float) maxScroll()));
-            Gui.drawRect(trackX, thumbY, trackX + 3, thumbY + thumbHeight, UiTheme.BUTTON_BORDER_HOVER);
+            Gui.drawRect(trackX, thumbY, trackX + 3, thumbY + thumbHeight, UiTheme.KNOB_BG);
+            Gui.drawRect(trackX, thumbY, trackX + 1, thumbY + thumbHeight, UiTheme.KNOB_LIGHT);
+            Gui.drawRect(trackX + 2, thumbY, trackX + 3, thumbY + thumbHeight, UiTheme.KNOB_DARK);
         }
     }
 
@@ -110,7 +119,7 @@ public final class UiScrollList extends UiComponent {
 
     @Override
     public void mouseScrolled(int delta) {
-        if (!visible || delta == 0) {
+        if (!visible || delta == 0 || maxScroll() == 0) {
             return;
         }
         scroll -= Integer.signum(delta) * rowHeight;

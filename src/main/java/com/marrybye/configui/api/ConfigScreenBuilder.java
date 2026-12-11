@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import com.marrybye.configui.ui.UiIcon;
+
 /**
  * Collects the categories and options a mod wants to expose. The mod owns all
  * values through suppliers and consumers; the screen stages changes and applies
@@ -40,8 +42,26 @@ public final class ConfigScreenBuilder {
     }
 
     public ConfigCategory category(String id, String labelKey) {
-        ConfigCategory category = new ConfigCategory(id, labelKey);
+        return category(id, labelKey, null);
+    }
+
+    public ConfigCategory category(String id, String labelKey, UiIcon icon) {
+        ConfigCategory category = new ConfigCategory(id, labelKey, icon);
         categories.add(category);
+        return category;
+    }
+
+    public ConfigCategory category(ConfigCategory parent, String id, String labelKey) {
+        return category(parent, id, labelKey, null);
+    }
+
+    public ConfigCategory category(ConfigCategory parent, String id, String labelKey, UiIcon icon) {
+        ConfigCategory category = new ConfigCategory(id, labelKey, icon);
+        if (parent != null) {
+            parent.addChild(category);
+        } else {
+            categories.add(category);
+        }
         return category;
     }
 
@@ -102,28 +122,49 @@ public final class ConfigScreenBuilder {
     /** Write every staged value and persist the mod config once. */
     public void apply() {
         for (ConfigCategory category : categories) {
-            for (ConfigEntry entry : category.entries()) {
-                entry.apply();
-            }
+            apply(category);
         }
         saveAction.run();
+    }
+
+    private void apply(ConfigCategory category) {
+        for (ConfigEntry entry : category.entries()) {
+            entry.apply();
+        }
+        for (ConfigCategory child : category.children()) {
+            apply(child);
+        }
     }
 
     /** Discard staged values. */
     public void revertAll() {
         for (ConfigCategory category : categories) {
-            for (ConfigEntry entry : category.entries()) {
-                entry.revert();
-            }
+            revert(category);
+        }
+    }
+
+    private void revert(ConfigCategory category) {
+        for (ConfigEntry entry : category.entries()) {
+            entry.revert();
+        }
+        for (ConfigCategory child : category.children()) {
+            revert(child);
         }
     }
 
     /** Stage the default value for every entry. Does not write the config. */
     public void resetAll() {
         for (ConfigCategory category : categories) {
-            for (ConfigEntry entry : category.entries()) {
-                entry.resetToDefault();
-            }
+            reset(category);
+        }
+    }
+
+    private void reset(ConfigCategory category) {
+        for (ConfigEntry entry : category.entries()) {
+            entry.resetToDefault();
+        }
+        for (ConfigCategory child : category.children()) {
+            reset(child);
         }
     }
 
@@ -134,11 +175,20 @@ public final class ConfigScreenBuilder {
     public int changedCount() {
         int count = 0;
         for (ConfigCategory category : categories) {
-            for (ConfigEntry entry : category.entries()) {
-                if (entry.isDirty()) {
-                    count++;
-                }
+            count += changedCount(category);
+        }
+        return count;
+    }
+
+    private int changedCount(ConfigCategory category) {
+        int count = 0;
+        for (ConfigEntry entry : category.entries()) {
+            if (entry.isDirty()) {
+                count++;
             }
+        }
+        for (ConfigCategory child : category.children()) {
+            count += changedCount(child);
         }
         return count;
     }

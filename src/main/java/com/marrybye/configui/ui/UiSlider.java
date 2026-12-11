@@ -4,11 +4,12 @@ import java.util.function.Consumer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.Gui;
 
+/**
+ * Vanilla-style slider: a button-shaped track with the standard slider handle
+ * and the current value drawn in the middle.
+ */
 public final class UiSlider extends UiComponent {
-
-    private static final int VALUE_WIDTH = 38;
 
     private float value;
     private String valueLabel = "";
@@ -17,7 +18,7 @@ public final class UiSlider extends UiComponent {
 
     public UiSlider(float value) {
         this.value = clamp(value);
-        this.height = UiTheme.CONTROL_HEIGHT;
+        this.height = UiTheme.BUTTON_HEIGHT;
     }
 
     public UiSlider setValue(float value) {
@@ -39,44 +40,23 @@ public final class UiSlider extends UiComponent {
         return this;
     }
 
-    private int trackWidth() {
-        return Math.max(8, width - VALUE_WIDTH);
-    }
-
     @Override
     public void render(int mouseX, int mouseY) {
         if (!visible) {
             return;
         }
         boolean hovered = enabled && inside(mouseX, mouseY, x, y, width, height);
-        int trackY = y + height / 2 - 2;
-        int trackWidth = trackWidth();
-        Gui.drawRect(x, trackY, x + trackWidth, trackY + 4, UiTheme.BUTTON_BG);
-        Gui.drawRect(x, trackY, x + Math.round(trackWidth * value), trackY + 4, UiTheme.ACCENT_DIM);
+        UiSprites.drawButton(x, y, width, height, hovered || dragging, enabled);
 
-        int knobX = x + Math.round((trackWidth - UiTheme.SLIDER_KNOB) * value);
-        Gui.drawRect(knobX, y + 2, knobX + UiTheme.SLIDER_KNOB, y + height - 2, UiTheme.BUTTON_BG);
-        Gui.drawRect(
-            knobX,
-            y + 2,
-            knobX + UiTheme.SLIDER_KNOB,
-            y + 3,
-            hovered || dragging ? UiTheme.ACCENT : UiTheme.BUTTON_BORDER_HOVER);
-        Gui.drawRect(
-            knobX,
-            y + 2,
-            knobX + 1,
-            y + height - 2,
-            hovered || dragging ? UiTheme.ACCENT : UiTheme.BUTTON_BORDER_HOVER);
-        Gui.drawRect(
-            knobX + UiTheme.SLIDER_KNOB - 1,
-            y + 2,
-            knobX + UiTheme.SLIDER_KNOB,
-            y + height - 2,
-            hovered || dragging ? UiTheme.ACCENT : UiTheme.BUTTON_BORDER_HOVER);
+        int knobX = x + Math.round((width - UiTheme.SLIDER_KNOB) * value);
+        UiSprites.drawSliderKnob(knobX, y);
 
-        FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-        font.drawString(valueLabel, x + trackWidth + 6, y + 5, UiTheme.TEXT, false);
+        if (!valueLabel.isEmpty()) {
+            FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+            int color = !enabled ? UiTheme.TEXT_DISABLED : hovered ? UiTheme.TEXT_HOVER : UiTheme.TEXT;
+            int textX = x + (width - font.getStringWidth(valueLabel)) / 2;
+            font.drawStringWithShadow(valueLabel, textX, y + (height - 8) / 2, color);
+        }
     }
 
     @Override
@@ -104,8 +84,7 @@ public final class UiSlider extends UiComponent {
     }
 
     private void update(int mouseX) {
-        int trackWidth = trackWidth();
-        float next = (mouseX - x) / (float) Math.max(1, trackWidth - UiTheme.SLIDER_KNOB);
+        float next = (mouseX - x - UiTheme.SLIDER_KNOB / 2.0F) / (float) Math.max(1, width - UiTheme.SLIDER_KNOB);
         value = clamp(next);
         if (onChange != null) {
             onChange.accept(value);

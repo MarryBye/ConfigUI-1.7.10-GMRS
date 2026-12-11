@@ -13,6 +13,7 @@ public final class UiText extends UiComponent {
     private boolean shadow = false;
     private boolean centered = false;
     private int wrapWidth = 0;
+    private int trimWidth = 0;
 
     public UiText(String text) {
         this.text = text == null ? "" : text;
@@ -47,6 +48,11 @@ public final class UiText extends UiComponent {
         return this;
     }
 
+    public UiText setTrimWidth(int trimWidth) {
+        this.trimWidth = trimWidth;
+        return this;
+    }
+
     public int wrappedHeight() {
         if (wrapWidth <= 0) {
             return 10;
@@ -70,6 +76,9 @@ public final class UiText extends UiComponent {
         List<String> lines = lines();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
+            if (trimWidth > 0 && font.getStringWidth(line) > trimWidth) {
+                line = font.trimStringToWidth(line, Math.max(0, trimWidth - 6)) + "...";
+            }
             int lineY = y + i * 10;
             if (centered) {
                 int lineX = x + (width - font.getStringWidth(line)) / 2;

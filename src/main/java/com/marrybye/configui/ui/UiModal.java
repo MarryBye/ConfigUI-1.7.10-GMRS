@@ -5,17 +5,20 @@ import net.minecraft.client.gui.Gui;
 public final class UiModal extends UiComponent {
 
     private final UiText title = new UiText("").setCentered(true)
+        .setShadow(true)
         .setColor(UiTheme.TEXT);
     private final UiText message = new UiText("").setCentered(true)
+        .setShadow(true)
         .setColor(UiTheme.TEXT_MUTED);
-    private final UiButton stayButton = new UiButton("").setOnPress(new Runnable() {
+    private final UiButton stayButton = new UiButton("").setIcon(UiIcons.CHECK)
+        .setOnPress(new Runnable() {
 
-        @Override
-        public void run() {
-            visible = false;
-        }
-    });
-    private final UiButton leaveButton = new UiButton("");
+            @Override
+            public void run() {
+                visible = false;
+            }
+        });
+    private final UiButton leaveButton = new UiButton("").setIcon(UiIcons.CROSS);
     private int panelWidth = 300;
     private int panelHeight = 120;
 
@@ -75,10 +78,11 @@ public final class UiModal extends UiComponent {
         int panelX = (width - panelWidth) / 2;
         int panelY = (height - panelHeight) / 2;
         Gui.drawRect(panelX, panelY, panelX + panelWidth, panelY + panelHeight, UiTheme.PANEL_BG);
-        Gui.drawRect(panelX, panelY, panelX + panelWidth, panelY + 1, UiTheme.PANEL_BORDER);
-        Gui.drawRect(panelX, panelY + panelHeight - 1, panelX + panelWidth, panelY + panelHeight, UiTheme.PANEL_BORDER);
-        Gui.drawRect(panelX, panelY, panelX + 1, panelY + panelHeight, UiTheme.PANEL_BORDER);
-        Gui.drawRect(panelX + panelWidth - 1, panelY, panelX + panelWidth, panelY + panelHeight, UiTheme.PANEL_BORDER);
+        Gui.drawRect(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF000000);
+        Gui.drawRect(panelX, panelY + panelHeight - 1, panelX + panelWidth, panelY + panelHeight, 0xFF000000);
+        Gui.drawRect(panelX, panelY, panelX + 1, panelY + panelHeight, 0xFF000000);
+        Gui.drawRect(panelX + panelWidth - 1, panelY, panelX + panelWidth, panelY + panelHeight, 0xFF000000);
+        Gui.drawRect(panelX + 1, panelY + 1, panelX + panelWidth - 1, panelY + 2, UiTheme.PANEL_BORDER);
 
         title.x = panelX + 12;
         title.y = panelY + 14;
@@ -91,15 +95,15 @@ public final class UiModal extends UiComponent {
         message.setWrapWidth(panelWidth - 32);
         message.render(mouseX, mouseY);
 
-        int buttonWidth = 96;
+        int buttonWidth = 100;
         int buttonY = panelY + panelHeight - 32;
-        stayButton.x = panelX + panelWidth / 2 - buttonWidth - 6;
+        stayButton.x = panelX + panelWidth / 2 - buttonWidth - 4;
         stayButton.y = buttonY;
         stayButton.width = buttonWidth;
         stayButton.height = UiTheme.BUTTON_HEIGHT;
         stayButton.render(mouseX, mouseY);
 
-        leaveButton.x = panelX + panelWidth / 2 + 6;
+        leaveButton.x = panelX + panelWidth / 2 + 4;
         leaveButton.y = buttonY;
         leaveButton.width = buttonWidth;
         leaveButton.height = UiTheme.BUTTON_HEIGHT;
