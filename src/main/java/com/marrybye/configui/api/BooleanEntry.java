@@ -8,6 +8,8 @@ public final class BooleanEntry extends ConfigEntry {
     private final Supplier<Boolean> getter;
     private final Consumer<Boolean> setter;
     private final boolean defaultValue;
+    private boolean original;
+    private boolean staged;
 
     BooleanEntry(String labelKey, String commentKey, Supplier<Boolean> getter, Consumer<Boolean> setter,
         boolean defaultValue) {
@@ -15,6 +17,8 @@ public final class BooleanEntry extends ConfigEntry {
         this.getter = getter;
         this.setter = setter;
         this.defaultValue = defaultValue;
+        this.original = Boolean.TRUE.equals(getter.get());
+        this.staged = this.original;
     }
 
     @Override
@@ -24,21 +28,37 @@ public final class BooleanEntry extends ConfigEntry {
 
     @Override
     public boolean booleanValue() {
-        return Boolean.TRUE.equals(getter.get());
+        return staged;
     }
 
     @Override
     public void toggle() {
-        setter.accept(!booleanValue());
+        staged = !staged;
     }
 
     @Override
     public String valueText() {
-        return booleanValue() ? "true" : "false";
+        return staged ? "true" : "false";
     }
 
     @Override
-    public void reset() {
-        setter.accept(defaultValue);
+    public boolean isDirty() {
+        return staged != original;
+    }
+
+    @Override
+    public void resetToDefault() {
+        staged = defaultValue;
+    }
+
+    @Override
+    public void revert() {
+        staged = original;
+    }
+
+    @Override
+    public void apply() {
+        setter.accept(staged);
+        original = staged;
     }
 }

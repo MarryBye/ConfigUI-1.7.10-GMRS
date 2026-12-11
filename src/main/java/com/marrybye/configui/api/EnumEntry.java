@@ -9,6 +9,8 @@ public final class EnumEntry<E extends Enum<E>> extends ConfigEntry {
     private final Consumer<E> setter;
     private final E defaultValue;
     private final E[] values;
+    private E original;
+    private E staged;
 
     EnumEntry(String labelKey, String commentKey, Supplier<E> getter, Consumer<E> setter, E defaultValue, E[] values) {
         super(labelKey, commentKey);
@@ -16,6 +18,8 @@ public final class EnumEntry<E extends Enum<E>> extends ConfigEntry {
         this.setter = setter;
         this.defaultValue = defaultValue;
         this.values = values.clone();
+        this.original = getter.get() == null ? defaultValue : getter.get();
+        this.staged = this.original;
     }
 
     @Override
@@ -25,25 +29,39 @@ public final class EnumEntry<E extends Enum<E>> extends ConfigEntry {
 
     @Override
     public void toggle() {
-        E current = getter.get();
         int index = 0;
         for (int i = 0; i < values.length; i++) {
-            if (values[i] == current) {
+            if (values[i] == staged) {
                 index = i;
                 break;
             }
         }
-        setter.accept(values[(index + 1) % values.length]);
+        staged = values[(index + 1) % values.length];
     }
 
     @Override
     public String valueText() {
-        E value = getter.get();
-        return value == null ? "" : value.name();
+        return staged == null ? "" : staged.name();
     }
 
     @Override
-    public void reset() {
-        setter.accept(defaultValue);
+    public boolean isDirty() {
+        return staged != original;
+    }
+
+    @Override
+    public void resetToDefault() {
+        staged = defaultValue;
+    }
+
+    @Override
+    public void revert() {
+        staged = original;
+    }
+
+    @Override
+    public void apply() {
+        setter.accept(staged);
+        original = staged;
     }
 }

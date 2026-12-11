@@ -1,13 +1,10 @@
 package com.marrybye.configui.client;
 
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.GuiTextField;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
 
 import org.lwjgl.input.Keyboard;
@@ -18,13 +15,19 @@ import com.marrybye.configui.api.ConfigEntry;
 import com.marrybye.configui.api.ConfigScreenBuilder;
 import com.marrybye.configui.api.ConfigScreenProvider;
 import com.marrybye.configui.api.ConfigUiRegistry;
+import com.marrybye.configui.ui.UiBackground;
+import com.marrybye.configui.ui.UiButton;
+import com.marrybye.configui.ui.UiComponent;
+import com.marrybye.configui.ui.UiModal;
+import com.marrybye.configui.ui.UiOptionRow;
+import com.marrybye.configui.ui.UiScrollList;
+import com.marrybye.configui.ui.UiSlider;
+import com.marrybye.configui.ui.UiText;
+import com.marrybye.configui.ui.UiTextField;
+import com.marrybye.configui.ui.UiTheme;
+import com.marrybye.configui.ui.UiToggle;
 
 public class GuiConfigScreen extends GuiScreen {
-
-    private static final int X_SIZE = 320;
-    private static final int Y_SIZE = 240;
-    private static final int ROW_HEIGHT = 24;
-    private static final int CATEGORY_WIDTH = 88;
 
     private final GuiScreen parentScreen;
     private final String modId;
@@ -32,13 +35,18 @@ public class GuiConfigScreen extends GuiScreen {
     private ConfigScreenProvider provider;
     private ConfigScreenBuilder builder;
     private int selectedCategory;
-    private int scroll;
-    private int guiLeft;
-    private int guiTop;
 
-    private final Map<ConfigEntry, GuiTextField> textFields = new HashMap<ConfigEntry, GuiTextField>();
-    private ConfigEntry draggingSlider;
-    private GuiTextField focusedField;
+    private final UiBackground background = new UiBackground();
+    private final UiText title = new UiText("").setShadow(true);
+    private final List<UiButton> categoryButtons = new ArrayList<UiButton>();
+    private final UiScrollList list = new UiScrollList();
+    private final UiButton resetButton = new UiButton("");
+    private final UiButton applyButton = new UiButton("");
+    private final UiButton closeButton = new UiButton("");
+    private final UiText changedText = new UiText("");
+    private final UiModal modal = new UiModal();
+
+    private final List<UiOptionRow> rows = new ArrayList<UiOptionRow>();
 
     public GuiConfigScreen(GuiScreen parentScreen, String modId) {
         this.parentScreen = parentScreen;
@@ -49,8 +57,6 @@ public class GuiConfigScreen extends GuiScreen {
     public void initGui() {
         Keyboard.enableRepeatEvents(true);
         buttonList.clear();
-        guiLeft = (width - X_SIZE) / 2;
-        guiTop = (height - Y_SIZE) / 2;
 
         provider = ConfigUiRegistry.get(modId);
         if (provider != null) {
@@ -58,386 +64,423 @@ public class GuiConfigScreen extends GuiScreen {
             provider.build(builder);
         }
 
-        int categoryCount = builder == null ? 0
-            : builder.categories()
-                .size();
-        for (int i = 0; i < categoryCount; i++) {
-            buttonList.add(
-                new GuiButton(
-                    100 + i,
-                    guiLeft + 8,
-                    guiTop + 24 + i * ROW_HEIGHT,
-                    CATEGORY_WIDTH,
-                    20,
-                    translate(
-                        builder.categories()
-                            .get(i)
-                            .labelKey())));
+        title.setText(provider == null ? translate("configui.gui.not_registered") : translate(provider.getTitleKey()));
+
+        int margin = UiTheme.MARGIN;
+        int top = UiTheme.TOP_BAR;
+        int bottom = height - UiTheme.BOTTOM_BAR;
+
+        background.setBars(top, UiTheme.BOTTOM_BAR);
+        background.x = 0;
+        background.y = 0;
+        background.width = width;
+        background.height = height;
+
+        title.x = margin;
+        title.y = 12;
+        title.width = width - margin * 2;
+        title.height = 10;
+
+        categoryButtons.clear();
+        if (builder != null) {
+            for (int i = 0; i < builder.categories()
+                .size(); i++) {
+                ConfigCategory category = builder.categories()
+                    .get(i);
+                final int index = i;
+                UiButton button = new UiButton(translate(category.labelKey()));
+                button.x = margin;
+                button.y = top + 8 + i * (UiTheme.CATEGORY_HEIGHT + UiTheme.CATEGORY_GAP);
+                button.width = UiTheme.CATEGORY_WIDTH;
+                button.height = UiTheme.CATEGORY_HEIGHT;
+                button.setOnPress(new Runnable() {
+
+                    @Override
+                    public void run() {
+                        selectedCategory = index;
+                        rebuildRows();
+                    }
+                });
+                categoryButtons.add(button);
+            }
         }
 
-        buttonList.add(new GuiButton(1, guiLeft + X_SIZE - 78, guiTop + Y_SIZE - 26, 70, 20, translate("gui.done")));
-        buttonList.add(new GuiButton(2, guiLeft + 8, guiTop + Y_SIZE - 26, 70, 20, translate("configui.gui.reset")));
+        int rightX = margin + UiTheme.CATEGORY_WIDTH + 12;
+        int rightWidth = width - rightX - margin;
+        list.x = rightX;
+        list.y = top + 8;
+        list.width = rightWidth;
+        list.height = bottom - list.y - 8;
 
-        rebuildContent();
+        int buttonY = height - UiTheme.BOTTOM_BAR + 14;
+        int buttonHeight = UiTheme.BUTTON_HEIGHT;
+        int closeWidth = 72;
+        int applyWidth = 88;
+        int resetWidth = 76;
+        int gap = 6;
+        closeButton.x = width - margin - closeWidth;
+        closeButton.y = buttonY;
+        closeButton.width = closeWidth;
+        closeButton.height = buttonHeight;
+        closeButton.setLabel(translate("configui.gui.close"));
+        closeButton.setOnPress(new Runnable() {
+
+            @Override
+            public void run() {
+                requestClose();
+            }
+        });
+
+        applyButton.x = closeButton.x - gap - applyWidth;
+        applyButton.y = buttonY;
+        applyButton.width = applyWidth;
+        applyButton.height = buttonHeight;
+        applyButton.setLabel(translate("configui.gui.apply"));
+        applyButton.setOnPress(new Runnable() {
+
+            @Override
+            public void run() {
+                blurTextFields();
+                builder.apply();
+                refreshRows();
+            }
+        });
+
+        resetButton.x = applyButton.x - gap - resetWidth;
+        resetButton.y = buttonY;
+        resetButton.width = resetWidth;
+        resetButton.height = buttonHeight;
+        resetButton.setLabel(translate("configui.gui.reset"));
+        resetButton.setOnPress(new Runnable() {
+
+            @Override
+            public void run() {
+                blurTextFields();
+                builder.resetAll();
+                refreshRows();
+            }
+        });
+
+        changedText.x = margin;
+        changedText.y = buttonY + 6;
+        changedText.width = resetButton.x - margin - 8;
+        changedText.height = 10;
+
+        modal.setPanelSize(Math.min(320, width - 40), 130);
+        modal.setTitle(translate("configui.gui.unsaved.title"));
+        modal.setMessage(translate("configui.gui.unsaved.message"));
+        modal.setStayLabel(translate("configui.gui.unsaved.stay"));
+        modal.setLeaveLabel(translate("configui.gui.unsaved.leave"));
+        modal.setOnLeave(new Runnable() {
+
+            @Override
+            public void run() {
+                builder.revertAll();
+                mc.displayGuiScreen(parentScreen);
+            }
+        });
+
+        rebuildRows();
     }
 
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
-        if (builder != null) {
-            builder.save();
-        }
     }
 
-    @Override
-    protected void actionPerformed(GuiButton button) {
-        if (button.id == 1) {
-            mc.displayGuiScreen(parentScreen);
-            return;
-        }
-        if (button.id == 2) {
-            if (builder != null) {
-                builder.resetAll();
-                builder.save();
-            }
-            rebuildContent();
-            return;
-        }
-        if (button.id >= 100 && builder != null
-            && button.id - 100 < builder.categories()
-                .size()) {
-            selectedCategory = button.id - 100;
-            scroll = 0;
-            rebuildContent();
-        }
-    }
-
-    private void rebuildContent() {
-        textFields.clear();
-        focusedField = null;
-        draggingSlider = null;
+    private void rebuildRows() {
+        rows.clear();
+        list.setChildren(new ArrayList<UiComponent>(rows));
         if (builder == null || builder.categories()
             .isEmpty()) {
+            refreshRows();
             return;
         }
         if (selectedCategory >= builder.categories()
             .size()) {
             selectedCategory = 0;
         }
+        for (int i = 0; i < categoryButtons.size(); i++) {
+            categoryButtons.get(i)
+                .setSelected(i == selectedCategory);
+        }
         ConfigCategory category = builder.categories()
             .get(selectedCategory);
         for (ConfigEntry entry : category.entries()) {
-            if (entry.kind() == ConfigEntry.Kind.STRING) {
-                GuiTextField field = new GuiTextField(fontRendererObj, 0, 0, 100, 18);
-                field.setMaxStringLength(256);
-                field.setText(entry.textValue());
-                textFields.put(entry, field);
+            rows.add(buildRow(entry));
+        }
+        list.setChildren(new ArrayList<UiComponent>(rows));
+        refreshRows();
+    }
+
+    private UiOptionRow buildRow(final ConfigEntry entry) {
+        final UiOptionRow row = new UiOptionRow(labelFor(entry));
+        row.setControlWidth(controlWidthFor(entry));
+        String comment = translate(entry.commentKey());
+        if (!comment.equals(entry.commentKey())) {
+            row.setTooltip(comment);
+        }
+
+        switch (entry.kind()) {
+            case BOOLEAN: {
+                final UiToggle toggle = new UiToggle(entry.booleanValue());
+                toggle.setOnChange(value -> {
+                    if (entry.booleanValue() != value) {
+                        entry.toggle();
+                    }
+                    refreshRows();
+                });
+                row.setControl(toggle);
+                break;
             }
+            case INTEGER:
+            case DECIMAL: {
+                final UiSlider slider = new UiSlider(entry.sliderValue());
+                slider.setValueLabel(entry.valueText());
+                slider.setOnChange(value -> {
+                    entry.sliderValue(value);
+                    slider.setValueLabel(entry.valueText());
+                    refreshRows();
+                });
+                row.setControl(slider);
+                break;
+            }
+            case STRING: {
+                final UiTextField field = new UiTextField();
+                field.setText(entry.textValue());
+                field.setOnChange(value -> {
+                    entry.textValue(value);
+                    refreshRows();
+                });
+                row.setControl(field);
+                break;
+            }
+            case ENUM: {
+                final UiButton button = new UiButton(entry.valueText());
+                button.setOnPress(() -> {
+                    entry.toggle();
+                    button.setLabel(entry.valueText());
+                    refreshRows();
+                });
+                row.setControl(button);
+                break;
+            }
+            default:
+                break;
         }
-        updateTextFieldPositions();
+        return row;
     }
 
-    private int contentX() {
-        return guiLeft + 104;
-    }
-
-    private int contentTop() {
-        return guiTop + 24;
-    }
-
-    private int contentWidth() {
-        return X_SIZE - 112;
-    }
-
-    private int contentBottom() {
-        return guiTop + Y_SIZE - 34;
-    }
-
-    private int contentHeight() {
-        return contentBottom() - contentTop();
-    }
-
-    private int maxScroll() {
-        if (builder == null || builder.categories()
-            .isEmpty()) {
-            return 0;
+    private int controlWidthFor(ConfigEntry entry) {
+        switch (entry.kind()) {
+            case BOOLEAN:
+                return UiTheme.TOGGLE_WIDTH;
+            case ENUM:
+                return 120;
+            case STRING:
+                return 180;
+            case INTEGER:
+            case DECIMAL:
+            default:
+                return 190;
         }
-        int count = builder.categories()
-            .get(selectedCategory)
-            .entries()
-            .size();
-        return Math.max(0, count * ROW_HEIGHT - contentHeight());
     }
 
-    private int rowY(int index) {
-        return contentTop() + index * ROW_HEIGHT - scroll;
+    private String labelFor(ConfigEntry entry) {
+        String label = translate(entry.labelKey());
+        if (entry.isDirty()) {
+            return EnumChatFormatting.YELLOW + "* " + EnumChatFormatting.RESET + EnumChatFormatting.ITALIC + label;
+        }
+        return label;
     }
 
-    private void updateTextFieldPositions() {
-        if (builder == null || builder.categories()
-            .isEmpty()) {
+    private void refreshRows() {
+        if (builder == null) {
+            applyButton.enabled = false;
+            resetButton.enabled = false;
+            changedText.setText(translate("configui.gui.no_changes"));
             return;
         }
-        List<ConfigEntry> entries = builder.categories()
-            .get(selectedCategory)
-            .entries();
-        for (int i = 0; i < entries.size(); i++) {
-            ConfigEntry entry = entries.get(i);
-            GuiTextField field = textFields.get(entry);
-            if (field != null) {
-                field.xPosition = contentX() + 104;
-                field.yPosition = rowY(i) + 3;
-                field.width = contentWidth() - 108;
+        if (!builder.categories()
+            .isEmpty()) {
+            selectedCategory = Math.max(
+                0,
+                Math.min(
+                    selectedCategory,
+                    builder.categories()
+                        .size() - 1));
+            ConfigCategory category = builder.categories()
+                .get(selectedCategory);
+            List<ConfigEntry> entries = category.entries();
+            for (int i = 0; i < rows.size() && i < entries.size(); i++) {
+                ConfigEntry entry = entries.get(i);
+                UiOptionRow row = rows.get(i);
+                row.setLabel(labelFor(entry));
+                updateControl(row, entry);
             }
+        }
+
+        int changes = builder.changedCount();
+        applyButton.enabled = changes > 0;
+        resetButton.enabled = true;
+        changedText.setText(
+            changes == 0 ? translate("configui.gui.no_changes")
+                : StatCollector.translateToLocalFormatted("configui.gui.changed", changes));
+    }
+
+    private void updateControl(UiOptionRow row, ConfigEntry entry) {
+        if (row.getControl() instanceof UiToggle) {
+            ((UiToggle) row.getControl()).setValue(entry.booleanValue());
+        } else if (row.getControl() instanceof UiSlider) {
+            UiSlider slider = (UiSlider) row.getControl();
+            slider.setValue(entry.sliderValue());
+            slider.setValueLabel(entry.valueText());
+        } else if (row.getControl() instanceof UiTextField) {
+            UiTextField field = (UiTextField) row.getControl();
+            if (!field.isFocused()) {
+                field.setText(entry.textValue());
+            }
+        } else if (row.getControl() instanceof UiButton) {
+            ((UiButton) row.getControl()).setLabel(entry.valueText());
         }
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawDefaultBackground();
-        Gui.drawRect(guiLeft - 2, guiTop - 2, guiLeft + X_SIZE + 2, guiTop + Y_SIZE + 2, 0xFF000000);
-        Gui.drawRect(guiLeft, guiTop, guiLeft + X_SIZE, guiTop + Y_SIZE, 0xFFC6C6C6);
-        Gui.drawRect(guiLeft + 3, guiTop + 20, guiLeft + 100, guiTop + Y_SIZE - 32, 0xFFA8A8A8);
-        Gui.drawRect(
-            contentX() - 4,
-            contentTop() - 4,
-            contentX() + contentWidth() + 4,
-            contentBottom() + 4,
-            0xFFB0B0B0);
+        background.render(mouseX, mouseY);
+        title.render(mouseX, mouseY);
 
-        if (builder == null) {
-            drawCenteredString(
-                fontRendererObj,
-                translate("configui.gui.not_registered"),
-                width / 2,
-                guiTop + 100,
-                0xAA0000);
-        } else {
-            drawCenteredString(fontRendererObj, translate(provider.getTitleKey()), width / 2, guiTop + 7, 0x404040);
+        for (UiButton button : categoryButtons) {
+            button.render(mouseX, mouseY);
+        }
+        list.render(mouseX, mouseY);
 
-            int categoryCount = builder.categories()
-                .size();
-            for (int i = 0; i < categoryCount; i++) {
-                if (i == selectedCategory) {
-                    Gui.drawRect(
-                        guiLeft + 6,
-                        guiTop + 22 + i * ROW_HEIGHT,
-                        guiLeft + 100,
-                        guiTop + 46 + i * ROW_HEIGHT,
-                        0xFF7A7A7A);
-                }
-            }
+        resetButton.render(mouseX, mouseY);
+        applyButton.render(mouseX, mouseY);
+        closeButton.render(mouseX, mouseY);
+        changedText.render(mouseX, mouseY);
 
-            ConfigCategory category = builder.categories()
-                .get(selectedCategory);
-            List<ConfigEntry> entries = category.entries();
-            int hoveredIndex = -1;
-            for (int i = 0; i < entries.size(); i++) {
-                int y = rowY(i);
-                if (y + ROW_HEIGHT < contentTop() || y > contentBottom()) {
-                    continue;
-                }
-                ConfigEntry entry = entries.get(i);
-                drawEntry(entry, i, y, mouseX, mouseY);
-                if (mouseX >= contentX() && mouseX <= contentX() + contentWidth()
-                    && mouseY >= y
-                    && mouseY < y + ROW_HEIGHT) {
-                    hoveredIndex = i;
-                }
-            }
-
-            if (hoveredIndex >= 0) {
-                ConfigEntry entry = entries.get(hoveredIndex);
-                String comment = translate(entry.commentKey());
-                if (!comment.isEmpty() && !comment.equals(entry.commentKey())) {
-                    drawHoveringText(
-                        fontRendererObj.listFormattedStringToWidth(comment, 210),
-                        mouseX,
-                        mouseY,
-                        fontRendererObj);
-                }
-            }
+        UiOptionRow hovered = hoveredRow(mouseX, mouseY);
+        if (hovered != null && !hovered.getTooltip()
+            .isEmpty() && !modal.isOpen()) {
+            drawHoveringText(
+                fontRendererObj.listFormattedStringToWidth(hovered.getTooltip(), 220),
+                mouseX,
+                mouseY,
+                fontRendererObj);
         }
 
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        modal.width = width;
+        modal.height = height;
+        modal.render(mouseX, mouseY);
     }
 
-    private void drawEntry(ConfigEntry entry, int index, int y, int mouseX, int mouseY) {
-        drawString(fontRendererObj, translate(entry.labelKey()), contentX(), y + 7, 0x303030);
-        int controlX = contentX() + 104;
-        int controlWidth = contentWidth() - 104;
-
-        switch (entry.kind()) {
-            case BOOLEAN:
-            case ENUM:
-                drawControlButton(controlX, y + 2, controlWidth, 18, controlText(entry));
-                break;
-            case INTEGER:
-            case DECIMAL:
-                drawSlider(entry, controlX, y + 8, controlWidth);
-                break;
-            case STRING:
-                GuiTextField field = textFields.get(entry);
-                if (field != null) {
-                    field.updateCursorCounter();
-                    field.drawTextBox();
-                }
-                break;
-            default:
-                break;
+    private UiOptionRow hoveredRow(int mouseX, int mouseY) {
+        if (!list.visible || mouseX < list.x
+            || mouseX >= list.x + list.width
+            || mouseY < list.y
+            || mouseY >= list.y + list.height) {
+            return null;
         }
-    }
-
-    private String controlText(ConfigEntry entry) {
-        if (entry.kind() == ConfigEntry.Kind.BOOLEAN) {
-            return translate(entry.booleanValue() ? "configui.gui.on" : "configui.gui.off");
+        for (UiOptionRow row : rows) {
+            if (row.isHovered(mouseX, mouseY)) {
+                return row;
+            }
         }
-        return entry.valueText();
+        return null;
     }
 
-    private void drawControlButton(int x, int y, int width, int height, String text) {
-        Gui.drawRect(x, y, x + width, y + height, 0xFF373737);
-        Gui.drawRect(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF8B8B8B);
-        drawCenteredString(fontRendererObj, text, x + width / 2, y + (height - 8) / 2, 0xFFFFFF);
-    }
-
-    private void drawSlider(ConfigEntry entry, int x, int y, int width) {
-        int valueWidth = 36;
-        int trackWidth = width - valueWidth - 4;
-        Gui.drawRect(x, y + 4, x + trackWidth, y + 8, 0xFF373737);
-        int knobX = x + Math.round(entry.sliderValue() * (trackWidth - 6));
-        Gui.drawRect(knobX, y, knobX + 6, y + 12, 0xFF373737);
-        Gui.drawRect(knobX + 1, y + 1, knobX + 5, y + 11, 0xFFC6C6C6);
-        drawString(fontRendererObj, entry.valueText(), x + trackWidth + 6, y + 2, 0x303030);
+    @Override
+    public void updateScreen() {
+        list.tick();
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
-        super.mouseClicked(mouseX, mouseY, button);
-        if (button != 0 || builder == null
-            || builder.categories()
-                .isEmpty()) {
+        if (modal.isOpen()) {
+            modal.mouseClicked(mouseX, mouseY, button);
             return;
         }
-
-        boolean fieldClicked = false;
-        for (Map.Entry<ConfigEntry, GuiTextField> mapEntry : textFields.entrySet()) {
-            GuiTextField field = mapEntry.getValue();
-            if (field.getVisible() && mouseX >= field.xPosition
-                && mouseX < field.xPosition + field.width
-                && mouseY >= field.yPosition
-                && mouseY < field.yPosition + field.height) {
-                field.mouseClicked(mouseX, mouseY, button);
-                setFocusedField(field);
-                fieldClicked = true;
-                break;
+        blurTextFields();
+        if (list.mouseClicked(mouseX, mouseY, button)) {
+            return;
+        }
+        for (UiButton category : categoryButtons) {
+            if (category.mouseClicked(mouseX, mouseY, button)) {
+                return;
             }
         }
-        if (!fieldClicked) {
-            setFocusedField(null);
+        if (resetButton.mouseClicked(mouseX, mouseY, button) || applyButton.mouseClicked(mouseX, mouseY, button)
+            || closeButton.mouseClicked(mouseX, mouseY, button)) {
+            return;
         }
-
-        ConfigCategory category = builder.categories()
-            .get(selectedCategory);
-        List<ConfigEntry> entries = category.entries();
-        for (int i = 0; i < entries.size(); i++) {
-            int y = rowY(i);
-            if (mouseX < contentX() || mouseX > contentX() + contentWidth() || mouseY < y || mouseY >= y + ROW_HEIGHT) {
-                continue;
-            }
-            ConfigEntry entry = entries.get(i);
-            int controlX = contentX() + 104;
-            int controlWidth = contentWidth() - 104;
-            if (entry.kind() == ConfigEntry.Kind.BOOLEAN || entry.kind() == ConfigEntry.Kind.ENUM) {
-                if (mouseX >= controlX && mouseX <= controlX + controlWidth) {
-                    entry.toggle();
-                    builder.save();
-                }
-            } else if (entry.kind() == ConfigEntry.Kind.INTEGER || entry.kind() == ConfigEntry.Kind.DECIMAL) {
-                if (mouseX >= controlX && mouseX <= controlX + controlWidth) {
-                    draggingSlider = entry;
-                    updateSlider(entry, mouseX, controlX, controlWidth);
-                    builder.save();
-                }
-            }
-            break;
-        }
-    }
-
-    @Override
-    protected void mouseClickMove(int mouseX, int mouseY, int button, long timeSinceLastClick) {
-        if (draggingSlider != null && button == 0) {
-            int controlX = contentX() + 104;
-            int controlWidth = contentWidth() - 104;
-            updateSlider(draggingSlider, mouseX, controlX, controlWidth);
-        }
+        super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     protected void mouseMovedOrUp(int mouseX, int mouseY, int button) {
+        if (modal.isOpen()) {
+            modal.mouseReleased(mouseX, mouseY, button);
+            return;
+        }
+        list.mouseReleased(mouseX, mouseY, button);
+        for (UiButton category : categoryButtons) {
+            category.mouseReleased(mouseX, mouseY, button);
+        }
+        resetButton.mouseReleased(mouseX, mouseY, button);
+        applyButton.mouseReleased(mouseX, mouseY, button);
+        closeButton.mouseReleased(mouseX, mouseY, button);
         super.mouseMovedOrUp(mouseX, mouseY, button);
-        if (button == 0) {
-            draggingSlider = null;
-            if (builder != null) {
-                builder.save();
-            }
-        }
     }
 
-    private void updateSlider(ConfigEntry entry, int mouseX, int controlX, int controlWidth) {
-        int valueWidth = 36;
-        int trackWidth = controlWidth - valueWidth - 4;
-        float normalized = (mouseX - controlX) / (float) (trackWidth - 6);
-        entry.sliderValue(Math.max(0.0F, Math.min(1.0F, normalized)));
-    }
-
-    private void setFocusedField(GuiTextField field) {
-        if (focusedField != null && focusedField != field) {
-            focusedField.setFocused(false);
+    @Override
+    protected void mouseClickMove(int mouseX, int mouseY, int button, long timeSinceLastClick) {
+        if (!modal.isOpen()) {
+            list.mouseDragged(mouseX, mouseY, button, timeSinceLastClick);
         }
-        focusedField = field;
-        if (focusedField != null) {
-            focusedField.setFocused(true);
-        }
+        super.mouseClickMove(mouseX, mouseY, button, timeSinceLastClick);
     }
 
     @Override
     public void handleMouseInput() {
         super.handleMouseInput();
-        int wheel = Mouse.getEventDWheel();
-        if (wheel != 0) {
-            scroll -= Integer.signum(wheel) * ROW_HEIGHT;
-            scroll = Math.max(0, Math.min(maxScroll(), scroll));
-            updateTextFieldPositions();
+        if (!modal.isOpen()) {
+            int wheel = Mouse.getEventDWheel();
+            if (wheel != 0) {
+                list.mouseScrolled(wheel);
+            }
         }
     }
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) {
-        if (focusedField != null) {
-            if (focusedField.textboxKeyTyped(typedChar, keyCode)) {
-                for (Map.Entry<ConfigEntry, GuiTextField> mapEntry : textFields.entrySet()) {
-                    if (mapEntry.getValue() == focusedField) {
-                        mapEntry.getKey()
-                            .textValue(focusedField.getText());
-                        if (builder != null) {
-                            builder.save();
-                        }
-                        break;
-                    }
-                }
-                return;
+        if (modal.isOpen()) {
+            if (keyCode == Keyboard.KEY_ESCAPE) {
+                modal.close();
             }
-            if (keyCode == Keyboard.KEY_ESCAPE || keyCode == Keyboard.KEY_RETURN) {
-                setFocusedField(null);
-                return;
-            }
-        }
-        if (keyCode == Keyboard.KEY_ESCAPE) {
-            mc.displayGuiScreen(parentScreen);
             return;
         }
-        super.keyTyped(typedChar, keyCode);
+        if (keyCode == Keyboard.KEY_ESCAPE) {
+            requestClose();
+            return;
+        }
+        list.keyTyped(typedChar, keyCode);
+    }
+
+    private void requestClose() {
+        if (builder != null && builder.hasChanges()) {
+            modal.open();
+        } else {
+            mc.displayGuiScreen(parentScreen);
+        }
+    }
+
+    private void blurTextFields() {
+        for (UiOptionRow row : rows) {
+            if (row.getControl() instanceof UiTextField) {
+                ((UiTextField) row.getControl()).setFocused(false);
+            }
+        }
     }
 
     private String translate(String key) {

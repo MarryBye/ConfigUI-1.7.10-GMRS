@@ -8,8 +8,8 @@ import java.util.function.Supplier;
 
 /**
  * Collects the categories and options a mod wants to expose. The mod owns all
- * values through suppliers and consumers; the screen only reads and writes
- * them.
+ * values through suppliers and consumers; the screen stages changes and applies
+ * them only when the player presses Apply.
  */
 public final class ConfigScreenBuilder {
 
@@ -17,11 +17,6 @@ public final class ConfigScreenBuilder {
     private final String titleKey;
     private final List<ConfigCategory> categories = new ArrayList<ConfigCategory>();
     private Runnable saveAction = new Runnable() {
-
-        @Override
-        public void run() {}
-    };
-    private Runnable resetAction = new Runnable() {
 
         @Override
         public void run() {}
@@ -104,25 +99,47 @@ public final class ConfigScreenBuilder {
         return this;
     }
 
-    public ConfigScreenBuilder onReset(Runnable action) {
-        this.resetAction = action == null ? new Runnable() {
-
-            @Override
-            public void run() {}
-        } : action;
-        return this;
-    }
-
-    public void save() {
+    /** Write every staged value and persist the mod config once. */
+    public void apply() {
+        for (ConfigCategory category : categories) {
+            for (ConfigEntry entry : category.entries()) {
+                entry.apply();
+            }
+        }
         saveAction.run();
     }
 
+    /** Discard staged values. */
+    public void revertAll() {
+        for (ConfigCategory category : categories) {
+            for (ConfigEntry entry : category.entries()) {
+                entry.revert();
+            }
+        }
+    }
+
+    /** Stage the default value for every entry. Does not write the config. */
     public void resetAll() {
         for (ConfigCategory category : categories) {
             for (ConfigEntry entry : category.entries()) {
-                entry.reset();
+                entry.resetToDefault();
             }
         }
-        resetAction.run();
+    }
+
+    public boolean hasChanges() {
+        return changedCount() > 0;
+    }
+
+    public int changedCount() {
+        int count = 0;
+        for (ConfigCategory category : categories) {
+            for (ConfigEntry entry : category.entries()) {
+                if (entry.isDirty()) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 }

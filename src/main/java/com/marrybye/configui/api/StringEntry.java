@@ -8,6 +8,8 @@ public final class StringEntry extends ConfigEntry {
     private final Supplier<String> getter;
     private final Consumer<String> setter;
     private final String defaultValue;
+    private String original;
+    private String staged;
 
     StringEntry(String labelKey, String commentKey, Supplier<String> getter, Consumer<String> setter,
         String defaultValue) {
@@ -15,6 +17,8 @@ public final class StringEntry extends ConfigEntry {
         this.getter = getter;
         this.setter = setter;
         this.defaultValue = defaultValue == null ? "" : defaultValue;
+        this.original = getter.get() == null ? "" : getter.get();
+        this.staged = this.original;
     }
 
     @Override
@@ -24,22 +28,37 @@ public final class StringEntry extends ConfigEntry {
 
     @Override
     public String textValue() {
-        String value = getter.get();
-        return value == null ? "" : value;
+        return staged;
     }
 
     @Override
     public void textValue(String value) {
-        setter.accept(value == null ? "" : value);
+        staged = value == null ? "" : value;
     }
 
     @Override
     public String valueText() {
-        return textValue();
+        return staged;
     }
 
     @Override
-    public void reset() {
-        setter.accept(defaultValue);
+    public boolean isDirty() {
+        return !staged.equals(original);
+    }
+
+    @Override
+    public void resetToDefault() {
+        staged = defaultValue;
+    }
+
+    @Override
+    public void revert() {
+        staged = original;
+    }
+
+    @Override
+    public void apply() {
+        setter.accept(staged);
+        original = staged;
     }
 }

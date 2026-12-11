@@ -1,9 +1,9 @@
 package com.marrybye.configui.api;
 
 /**
- * One row in a configuration category. Values are read and written through the
- * suppliers and consumers supplied by the owning mod, so the screen never owns
- * the configuration state itself.
+ * One row in a configuration category. Values are read through the supplier
+ * once, then staged until {@link ConfigScreenBuilder#apply()} is called. The
+ * screen never writes to the mod config directly.
  */
 public abstract class ConfigEntry {
 
@@ -33,11 +33,20 @@ public abstract class ConfigEntry {
 
     public abstract Kind kind();
 
-    /** Text shown on the control, already formatted by the entry. */
+    /** Text shown on the control, built from the staged value. */
     public abstract String valueText();
 
-    /** Restore the default value. */
-    public abstract void reset();
+    /** True when the staged value differs from the value the screen opened with. */
+    public abstract boolean isDirty();
+
+    /** Stage the default value. Does not write to the mod config. */
+    public abstract void resetToDefault();
+
+    /** Discard the staged value and return to the value the screen opened with. */
+    public abstract void revert();
+
+    /** Write the staged value to the mod config. */
+    public abstract void apply();
 
     public boolean booleanValue() {
         return false;

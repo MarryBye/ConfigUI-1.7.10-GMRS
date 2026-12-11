@@ -11,6 +11,8 @@ public final class IntEntry extends ConfigEntry {
     private final int min;
     private final int max;
     private final int step;
+    private int original;
+    private int staged;
 
     IntEntry(String labelKey, String commentKey, Supplier<Integer> getter, Consumer<Integer> setter, int defaultValue,
         int min, int max, int step) {
@@ -21,6 +23,9 @@ public final class IntEntry extends ConfigEntry {
         this.min = min;
         this.max = max;
         this.step = Math.max(1, step);
+        Integer current = getter.get();
+        this.original = current == null ? defaultValue : current;
+        this.staged = this.original;
     }
 
     @Override
@@ -30,27 +35,42 @@ public final class IntEntry extends ConfigEntry {
 
     @Override
     public float sliderValue() {
-        int value = getter.get() == null ? defaultValue : getter.get();
         if (max == min) {
             return 0.0F;
         }
-        return (value - min) / (float) (max - min);
+        return (staged - min) / (float) (max - min);
     }
 
     @Override
     public void sliderValue(float value) {
         int raw = Math.round(min + value * (max - min));
         int snapped = min + Math.round((raw - min) / (float) step) * step;
-        setter.accept(Math.max(min, Math.min(max, snapped)));
+        staged = Math.max(min, Math.min(max, snapped));
     }
 
     @Override
     public String valueText() {
-        return String.valueOf(getter.get() == null ? defaultValue : getter.get());
+        return String.valueOf(staged);
     }
 
     @Override
-    public void reset() {
-        setter.accept(defaultValue);
+    public boolean isDirty() {
+        return staged != original;
+    }
+
+    @Override
+    public void resetToDefault() {
+        staged = defaultValue;
+    }
+
+    @Override
+    public void revert() {
+        staged = original;
+    }
+
+    @Override
+    public void apply() {
+        setter.accept(staged);
+        original = staged;
     }
 }
