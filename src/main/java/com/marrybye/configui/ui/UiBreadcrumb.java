@@ -84,7 +84,7 @@ public final class UiBreadcrumb extends UiComponent {
                 && mouseX < cursor + textWidth
                 && mouseY >= y
                 && mouseY < y + height;
-            int color = current ? UiTheme.TEXT : hovered ? UiTheme.TEXT_SELECTED : UiTheme.TEXT_MUTED;
+            int color = current ? UiTheme.TEXT_SELECTED : hovered ? UiTheme.TEXT_SELECTED : UiTheme.TEXT_MUTED;
             font.drawStringWithShadow(segment.label, cursor, y + 2, color);
             if (clickable) {
                 hitboxes.add(new Hitbox(cursor, cursor + textWidth, segment));

@@ -65,8 +65,10 @@ public final class UiTextButton extends UiComponent {
         }
         int lead = 8;
         if (icon != null) {
-            icon.render(x + lead, y + (height - UiTheme.ICON_SIZE) / 2, UiTheme.ICON_SIZE, UiTheme.ICON_SIZE);
-            lead += UiTheme.ICON_SIZE + 4;
+            int iconX = label.isEmpty() ? x + (width - (trailingIcon == null ? 0 : 14) - UiTheme.ICON_SIZE) / 2
+                : x + lead;
+            icon.render(iconX, y + (height - UiTheme.ICON_SIZE) / 2, UiTheme.ICON_SIZE, UiTheme.ICON_SIZE);
+            lead = iconX - x + UiTheme.ICON_SIZE + 4;
         }
         int trail = trailingIcon == null ? 6 : 16;
         int maxTextWidth = Math.max(0, width - lead - trail);
@@ -81,9 +83,6 @@ public final class UiTextButton extends UiComponent {
         }
         if (trailingIcon != null) {
             trailingIcon.render(x + width - 14, y + (height - 12) / 2, 10, 12);
-        }
-        if (!label.isEmpty() && icon == null && !selected && !hovered) {
-            Gui.drawRect(x + 7, y + height - 1, x + width - 6, y + height, UiTheme.ROW_DIVIDER);
         }
     }
 

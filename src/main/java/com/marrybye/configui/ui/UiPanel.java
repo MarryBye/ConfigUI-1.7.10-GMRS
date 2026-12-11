@@ -91,7 +91,7 @@ public final class UiPanel extends UiComponent {
             GL11.glEnable(GL11.GL_SCISSOR_TEST);
             GL11.glScissor(x * scale, mc.displayHeight - (y + height) * scale, width * scale, height * scale);
         }
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.render(mouseX, mouseY);
         }
         if (clip) {
@@ -115,35 +115,35 @@ public final class UiPanel extends UiComponent {
 
     @Override
     public void mouseReleased(int mouseX, int mouseY, int button) {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.mouseReleased(mouseX, mouseY, button);
         }
     }
 
     @Override
     public void mouseDragged(int mouseX, int mouseY, int button, long timeSinceLastClick) {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.mouseDragged(mouseX, mouseY, button, timeSinceLastClick);
         }
     }
 
     @Override
     public void mouseScrolled(int delta) {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.mouseScrolled(delta);
         }
     }
 
     @Override
     public void keyTyped(char typedChar, int keyCode) {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.keyTyped(typedChar, keyCode);
         }
     }
 
     @Override
     public void tick() {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.tick();
         }
     }

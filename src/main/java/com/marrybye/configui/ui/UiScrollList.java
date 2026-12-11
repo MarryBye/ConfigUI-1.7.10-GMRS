@@ -70,7 +70,7 @@ public final class UiScrollList extends UiComponent {
         int scale = resolution.getScaleFactor();
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(x * scale, mc.displayHeight - (y + height) * scale, width * scale, height * scale);
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             if (child.y + child.height > y && child.y < y + height) {
                 child.render(mouseX, mouseY);
             }
@@ -105,14 +105,14 @@ public final class UiScrollList extends UiComponent {
 
     @Override
     public void mouseReleased(int mouseX, int mouseY, int button) {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.mouseReleased(mouseX, mouseY, button);
         }
     }
 
     @Override
     public void mouseDragged(int mouseX, int mouseY, int button, long timeSinceLastClick) {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.mouseDragged(mouseX, mouseY, button, timeSinceLastClick);
         }
     }
@@ -129,14 +129,14 @@ public final class UiScrollList extends UiComponent {
 
     @Override
     public void keyTyped(char typedChar, int keyCode) {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.keyTyped(typedChar, keyCode);
         }
     }
 
     @Override
     public void tick() {
-        for (UiComponent child : children) {
+        for (UiComponent child : new ArrayList<UiComponent>(children)) {
             child.tick();
         }
     }
