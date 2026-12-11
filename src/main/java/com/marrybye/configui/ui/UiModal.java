@@ -95,17 +95,20 @@ public final class UiModal extends UiComponent {
         message.setWrapWidth(panelWidth - 32);
         message.render(mouseX, mouseY);
 
-        int buttonWidth = 100;
+        int gap = 6;
+        int stayWidth = Math.max(60, stayButton.preferredWidth());
+        int leaveWidth = Math.max(60, leaveButton.preferredWidth());
+        int startX = panelX + (panelWidth - stayWidth - leaveWidth - gap) / 2;
         int buttonY = panelY + panelHeight - 32;
-        stayButton.x = panelX + panelWidth / 2 - buttonWidth - 4;
+        stayButton.x = startX;
         stayButton.y = buttonY;
-        stayButton.width = buttonWidth;
+        stayButton.width = stayWidth;
         stayButton.height = UiTheme.BUTTON_HEIGHT;
         stayButton.render(mouseX, mouseY);
 
-        leaveButton.x = panelX + panelWidth / 2 + 4;
+        leaveButton.x = startX + stayWidth + gap;
         leaveButton.y = buttonY;
-        leaveButton.width = buttonWidth;
+        leaveButton.width = leaveWidth;
         leaveButton.height = UiTheme.BUTTON_HEIGHT;
         leaveButton.render(mouseX, mouseY);
     }

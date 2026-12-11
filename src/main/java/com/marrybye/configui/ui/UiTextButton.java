@@ -103,6 +103,7 @@ public final class UiTextButton extends UiComponent {
         }
         pressed = false;
         if (button == 0 && enabled && inside(mouseX, mouseY, x, y, width, height) && onPress != null) {
+            UiSounds.playClick();
             onPress.run();
         }
     }

@@ -38,6 +38,22 @@ public final class UiButton extends UiComponent {
         return this;
     }
 
+    /** Width that fits the icon, the label, and 6 px of padding on each side. */
+    public int preferredWidth() {
+        FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        int content = 0;
+        if (icon != null) {
+            content += UiTheme.ICON_SIZE;
+        }
+        if (!label.isEmpty()) {
+            if (content > 0) {
+                content += 3;
+            }
+            content += font.getStringWidth(label);
+        }
+        return Math.max(20, content + 12);
+    }
+
     @Override
     public void render(int mouseX, int mouseY) {
         if (!visible) {
@@ -49,19 +65,18 @@ public final class UiButton extends UiComponent {
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         int color = !enabled ? UiTheme.TEXT_DISABLED : hovered ? UiTheme.TEXT_HOVER : UiTheme.TEXT;
         int iconSize = UiTheme.ICON_SIZE;
-        int textWidth = label.isEmpty() ? 0 : font.getStringWidth(label);
-        int gap = !label.isEmpty() && icon != null ? 3 : 0;
-        int totalWidth = (icon != null ? iconSize : 0) + gap + textWidth;
-        int contentX = x + (width - totalWidth) / 2;
-        int contentY = y + (height - 8) / 2;
+        int textY = y + (height - 8) / 2;
 
-        if (icon != null) {
+        if (icon != null && !label.isEmpty()) {
+            int contentX = x + 6;
             icon.render(contentX, y + (height - iconSize) / 2, iconSize, iconSize);
-            contentX += iconSize + gap;
-        }
-        if (!label.isEmpty()) {
             UiSprites.enableBlend();
-            font.drawStringWithShadow(label, contentX, contentY, color);
+            font.drawStringWithShadow(label, contentX + iconSize + 3, textY, color);
+        } else if (icon != null) {
+            icon.render(x + (width - iconSize) / 2, y + (height - iconSize) / 2, iconSize, iconSize);
+        } else if (!label.isEmpty()) {
+            UiSprites.enableBlend();
+            font.drawStringWithShadow(label, x + (width - font.getStringWidth(label)) / 2, textY, color);
         }
     }
 
@@ -81,6 +96,7 @@ public final class UiButton extends UiComponent {
         }
         pressed = false;
         if (button == 0 && enabled && inside(mouseX, mouseY, x, y, width, height) && onPress != null) {
+            UiSounds.playClick();
             onPress.run();
         }
     }

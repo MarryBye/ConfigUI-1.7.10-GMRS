@@ -66,6 +66,7 @@ public final class UiSlider extends UiComponent {
             return false;
         }
         dragging = true;
+        UiSounds.playClick();
         update(mouseX);
         return true;
     }

@@ -122,14 +122,7 @@ public class GuiConfigScreen extends GuiScreen {
         hint.width = Math.max(0, rightPanel.contentWidth() - 4);
         hint.setWrapWidth(hint.width);
 
-        int gap = 4;
-        int closeWidth = 64;
-        int applyWidth = 78;
-        int resetWidth = 78;
         int buttonY = layout.buttonY;
-        closeButton.x = width - layout.margin - closeWidth;
-        closeButton.y = buttonY;
-        closeButton.width = closeWidth;
         closeButton.height = UiTheme.BUTTON_HEIGHT;
         closeButton.setLabel(translate("configui.gui.close"));
         closeButton.setOnPress(new Runnable() {
@@ -140,9 +133,6 @@ public class GuiConfigScreen extends GuiScreen {
             }
         });
 
-        applyButton.x = closeButton.x - gap - applyWidth;
-        applyButton.y = buttonY;
-        applyButton.width = applyWidth;
         applyButton.height = UiTheme.BUTTON_HEIGHT;
         applyButton.setLabel(translate("configui.gui.apply"));
         applyButton.setOnPress(new Runnable() {
@@ -155,9 +145,6 @@ public class GuiConfigScreen extends GuiScreen {
             }
         });
 
-        resetButton.x = applyButton.x - gap - resetWidth;
-        resetButton.y = buttonY;
-        resetButton.width = resetWidth;
         resetButton.height = UiTheme.BUTTON_HEIGHT;
         resetButton.setLabel(translate("configui.gui.reset"));
         resetButton.setOnPress(new Runnable() {
@@ -170,10 +157,25 @@ public class GuiConfigScreen extends GuiScreen {
             }
         });
 
+        int gap = 4;
+        int closeWidth = closeButton.preferredWidth();
+        int applyWidth = applyButton.preferredWidth();
+        int resetWidth = resetButton.preferredWidth();
+        closeButton.x = width - layout.margin - closeWidth;
+        closeButton.y = buttonY;
+        closeButton.width = closeWidth;
+        applyButton.x = closeButton.x - gap - applyWidth;
+        applyButton.y = buttonY;
+        applyButton.width = applyWidth;
+        resetButton.x = applyButton.x - gap - resetWidth;
+        resetButton.y = buttonY;
+        resetButton.width = resetWidth;
+
         changedText.x = layout.margin;
         changedText.y = buttonY + 6;
         changedText.width = Math.max(0, resetButton.x - layout.margin - 8);
         changedText.height = 10;
+        changedText.setTrimWidth(changedText.width);
 
         modal.setPanelSize(Math.min(310, width - 30), 122);
         modal.setTitle(translate("configui.gui.unsaved.title"));

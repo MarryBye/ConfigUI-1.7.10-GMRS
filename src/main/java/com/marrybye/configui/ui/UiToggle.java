@@ -73,6 +73,7 @@ public final class UiToggle extends UiComponent {
             return false;
         }
         value = !value;
+        UiSounds.playClick();
         if (onChange != null) {
             onChange.accept(value);
         }
