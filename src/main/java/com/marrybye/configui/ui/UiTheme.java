@@ -49,5 +49,6 @@ public final class UiTheme {
     public static final int TOGGLE_WIDTH = 46;
     public static final int TOGGLE_HEIGHT = 20;
     public static final int SLIDER_KNOB = 8;
+    public static final int NUMBER_FIELD_WIDTH = 76;
     public static final int ICON_SIZE = 16;
 }

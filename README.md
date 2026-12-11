@@ -2,7 +2,7 @@
 
 Shared in-game configuration screen for MarryBye's Minecraft 1.7.10 mods.
 
-The library provides the screen, categories, toggles, sliders, text fields, and reset action. Each mod registers a provider that describes its options and supplies getters, setters, and a save callback.
+The library provides the screen, categories, toggles, numeric fields, text fields, and reset action. Each mod registers a provider that describes its options and supplies getters, setters, and a save callback.
 
 ## Build
 

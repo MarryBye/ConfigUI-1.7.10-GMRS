@@ -34,6 +34,27 @@ public final class IntEntry extends ConfigEntry {
     }
 
     @Override
+    public double minValue() {
+        return min;
+    }
+
+    @Override
+    public double maxValue() {
+        return max;
+    }
+
+    @Override
+    public double numericValue() {
+        return staged;
+    }
+
+    @Override
+    public void numericValue(double value) {
+        int snapped = min + (int) Math.round((value - min) / step) * step;
+        staged = Math.max(min, Math.min(max, snapped));
+    }
+
+    @Override
     public float sliderValue() {
         if (max == min) {
             return 0.0F;

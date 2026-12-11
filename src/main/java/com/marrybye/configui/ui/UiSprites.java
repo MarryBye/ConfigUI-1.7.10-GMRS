@@ -1,6 +1,7 @@
 package com.marrybye.configui.ui;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
@@ -46,10 +47,22 @@ public final class UiSprites {
 
     /** Draws the vanilla GuiButton background, stretched to the requested size. */
     public static void drawButton(int x, int y, int width, int height, boolean hovered, boolean enabled) {
+        drawButtonSkin(x, y, width, height, !enabled ? 0 : hovered ? 2 : 1);
+    }
+
+    /**
+     * Draws the recessed groove that vanilla sliders use as their track. Vanilla
+     * always renders the slider background with the disabled button skin,
+     * regardless of hover or drag state.
+     */
+    public static void drawSliderTrack(int x, int y, int width, int height) {
+        drawButtonSkin(x, y, width, height, 0);
+    }
+
+    private static void drawButtonSkin(int x, int y, int width, int height, int state) {
         if (width <= 0 || height <= 0) {
             return;
         }
-        int state = !enabled ? 0 : hovered ? 2 : 1;
         int v = 46 + state * 20;
         int cap = Math.min(4, Math.min(width / 2, height / 2));
         int middleWidth = width - cap * 2;
@@ -99,6 +112,15 @@ public final class UiSprites {
             256,
             256);
         drawTexture(WIDGETS, x + width - cap, y + height - cap, cap, cap, 200 - cap, v + 20 - cap, cap, cap, 256, 256);
+    }
+
+    /** Draws the flat bordered box shared by text and number inputs. */
+    public static void drawFieldBox(int x, int y, int width, int height, int borderColor) {
+        Gui.drawRect(x, y, x + width, y + height, UiTheme.FIELD_BG);
+        Gui.drawRect(x, y, x + width, y + 1, borderColor);
+        Gui.drawRect(x, y + height - 1, x + width, y + height, borderColor);
+        Gui.drawRect(x, y, x + 1, y + height, borderColor);
+        Gui.drawRect(x + width - 1, y, x + width, y + height, borderColor);
     }
 
     /** Draws the vanilla slider handle, used by {@link UiSlider}. */

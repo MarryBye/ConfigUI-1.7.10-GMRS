@@ -6,8 +6,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 
 /**
- * Vanilla-style slider: a button-shaped track with the standard slider handle
- * and the current value drawn in the middle.
+ * Vanilla-style slider: a recessed groove with the standard slider handle and
+ * the current value drawn in the middle. The track uses the same dark disabled
+ * button skin as the vanilla FOV slider, so it does not turn grey on hover.
  */
 public final class UiSlider extends UiComponent {
 
@@ -46,7 +47,7 @@ public final class UiSlider extends UiComponent {
             return;
         }
         boolean hovered = enabled && inside(mouseX, mouseY, x, y, width, height);
-        UiSprites.drawButton(x, y, width, height, hovered || dragging, enabled);
+        UiSprites.drawSliderTrack(x, y, width, height);
 
         int knobX = x + Math.round((width - UiTheme.SLIDER_KNOB) * value);
         UiSprites.drawSliderKnob(knobX, y);

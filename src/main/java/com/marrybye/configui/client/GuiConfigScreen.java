@@ -2,6 +2,7 @@ package com.marrybye.configui.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.EnumChatFormatting;
@@ -22,10 +23,10 @@ import com.marrybye.configui.ui.UiComponent;
 import com.marrybye.configui.ui.UiIcons;
 import com.marrybye.configui.ui.UiLayout;
 import com.marrybye.configui.ui.UiModal;
+import com.marrybye.configui.ui.UiNumberField;
 import com.marrybye.configui.ui.UiOptionRow;
 import com.marrybye.configui.ui.UiPanel;
 import com.marrybye.configui.ui.UiScrollList;
-import com.marrybye.configui.ui.UiSlider;
 import com.marrybye.configui.ui.UiText;
 import com.marrybye.configui.ui.UiTextButton;
 import com.marrybye.configui.ui.UiTextField;
@@ -337,6 +338,15 @@ public class GuiConfigScreen extends GuiScreen {
         if (!comment.equals(entry.commentKey())) {
             row.setTooltip(comment);
         }
+        if (entry.isNumeric()) {
+            String range = StatCollector.translateToLocalFormatted(
+                entry.allowsDecimals() ? "configui.gui.range.decimal" : "configui.gui.range.integer",
+                formatNumber(entry.minValue()),
+                formatNumber(entry.maxValue()));
+            row.setTooltip(
+                row.getTooltip()
+                    .isEmpty() ? range : row.getTooltip() + "\n" + range);
+        }
 
         switch (entry.kind()) {
             case BOOLEAN: {
@@ -352,14 +362,14 @@ public class GuiConfigScreen extends GuiScreen {
             }
             case INTEGER:
             case DECIMAL: {
-                final UiSlider slider = new UiSlider(entry.sliderValue());
-                slider.setValueLabel(entry.valueText());
-                slider.setOnChange(value -> {
-                    entry.sliderValue(value);
-                    slider.setValueLabel(entry.valueText());
+                final UiNumberField input = new UiNumberField().setRange(entry.minValue(), entry.maxValue())
+                    .setAllowDecimals(entry.allowsDecimals())
+                    .setValue(entry.numericValue());
+                input.setOnChange(value -> {
+                    entry.numericValue(value);
                     refreshRows();
                 });
-                row.setControl(slider);
+                row.setControl(input);
                 break;
             }
             case STRING: {
@@ -399,7 +409,7 @@ public class GuiConfigScreen extends GuiScreen {
             case INTEGER:
             case DECIMAL:
             default:
-                return 130;
+                return UiTheme.NUMBER_FIELD_WIDTH;
         }
     }
 
@@ -431,10 +441,11 @@ public class GuiConfigScreen extends GuiScreen {
     private void updateControl(UiOptionRow row, ConfigEntry entry) {
         if (row.getControl() instanceof UiToggle) {
             ((UiToggle) row.getControl()).setValue(entry.booleanValue());
-        } else if (row.getControl() instanceof UiSlider) {
-            UiSlider slider = (UiSlider) row.getControl();
-            slider.setValue(entry.sliderValue());
-            slider.setValueLabel(entry.valueText());
+        } else if (row.getControl() instanceof UiNumberField) {
+            UiNumberField input = (UiNumberField) row.getControl();
+            if (!input.isFocused()) {
+                input.setValue(entry.numericValue());
+            }
         } else if (row.getControl() instanceof UiTextField) {
             UiTextField field = (UiTextField) row.getControl();
             if (!field.isFocused()) {
@@ -472,11 +483,15 @@ public class GuiConfigScreen extends GuiScreen {
         UiOptionRow hovered = hoveredRow(mouseX, mouseY);
         if (hovered != null && !hovered.getTooltip()
             .isEmpty() && !modal.isOpen()) {
-            drawHoveringText(
-                fontRendererObj.listFormattedStringToWidth(hovered.getTooltip(), 200),
-                mouseX,
-                mouseY,
-                fontRendererObj);
+            List<String> lines = new ArrayList<String>();
+            for (String line : hovered.getTooltip()
+                .split("\n")) {
+                if (line.isEmpty()) {
+                    continue;
+                }
+                lines.addAll(fontRendererObj.listFormattedStringToWidth(line, 200));
+            }
+            drawHoveringText(lines, mouseX, mouseY, fontRendererObj);
         }
 
         modal.width = width;
@@ -582,6 +597,7 @@ public class GuiConfigScreen extends GuiScreen {
     }
 
     private void requestClose() {
+        blurTextFields();
         if (builder != null && builder.hasChanges()) {
             modal.open();
         } else {
@@ -591,10 +607,27 @@ public class GuiConfigScreen extends GuiScreen {
 
     private void blurTextFields() {
         for (UiOptionRow row : rows) {
-            if (row.getControl() instanceof UiTextField) {
-                ((UiTextField) row.getControl()).setFocused(false);
+            UiComponent control = row.getControl();
+            if (control instanceof UiNumberField) {
+                ((UiNumberField) control).setFocused(false);
+            } else if (control instanceof UiTextField) {
+                ((UiTextField) control).setFocused(false);
             }
         }
+    }
+
+    private static String formatNumber(double value) {
+        if (value == Math.rint(value)) {
+            return String.valueOf((long) value);
+        }
+        String text = String.format(Locale.ROOT, "%.2f", value);
+        while (text.endsWith("0")) {
+            text = text.substring(0, text.length() - 1);
+        }
+        if (text.endsWith(".")) {
+            text = text.substring(0, text.length() - 1);
+        }
+        return text;
     }
 
     private String translate(String key) {

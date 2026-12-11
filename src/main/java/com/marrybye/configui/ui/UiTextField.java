@@ -3,7 +3,6 @@ package com.marrybye.configui.ui;
 import java.util.function.Consumer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiTextField;
 
 public final class UiTextField extends UiComponent {
@@ -49,11 +48,7 @@ public final class UiTextField extends UiComponent {
         }
         int border = !enabled ? UiTheme.TEXT_DISABLED
             : field.isFocused() ? UiTheme.FIELD_BORDER_FOCUSED : UiTheme.FIELD_BORDER;
-        Gui.drawRect(x, y, x + width, y + height, UiTheme.FIELD_BG);
-        Gui.drawRect(x, y, x + width, y + 1, border);
-        Gui.drawRect(x, y + height - 1, x + width, y + height, border);
-        Gui.drawRect(x, y, x + 1, y + height, border);
-        Gui.drawRect(x + width - 1, y, x + width, y + height, border);
+        UiSprites.drawFieldBox(x, y, width, height, border);
 
         field.xPosition = x + 4;
         field.yPosition = y + (height - 8) / 2;

@@ -13,3 +13,5 @@ configui.gui.unsaved.title=Несохранённые изменения
 configui.gui.unsaved.message=Все изменения будут потеряны, если выйти сейчас.
 configui.gui.unsaved.stay=Остаться
 configui.gui.unsaved.leave=Выйти
+configui.gui.range.integer=Допустимый диапазон: от %s до %s, только целые числа
+configui.gui.range.decimal=Допустимый диапазон: от %s до %s, можно дробные числа

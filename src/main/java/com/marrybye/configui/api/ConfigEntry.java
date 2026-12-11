@@ -54,11 +54,39 @@ public abstract class ConfigEntry {
 
     public void toggle() {}
 
+    public boolean isNumeric() {
+        Kind kind = kind();
+        return kind == Kind.INTEGER || kind == Kind.DECIMAL;
+    }
+
+    /** Lowest value an INTEGER or DECIMAL entry accepts. */
+    public double minValue() {
+        return 0.0D;
+    }
+
+    /** Highest value an INTEGER or DECIMAL entry accepts. */
+    public double maxValue() {
+        return 0.0D;
+    }
+
+    /** True when the entry accepts fractional values. */
+    public boolean allowsDecimals() {
+        return false;
+    }
+
     public float sliderValue() {
         return 0.0F;
     }
 
     public void sliderValue(float value) {}
+
+    /** Staged value of an INTEGER or DECIMAL entry. */
+    public double numericValue() {
+        return 0.0D;
+    }
+
+    /** Stage a typed value, snapped to the step and clamped to the range. */
+    public void numericValue(double value) {}
 
     public String textValue() {
         return "";
