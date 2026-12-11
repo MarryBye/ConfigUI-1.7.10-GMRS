@@ -32,6 +32,7 @@ public final class UiTheme {
     public static final int FIELD_BORDER_FOCUSED = ACCENT;
 
     public static final int OVERLAY = 0xB0000000;
+    public static final int CONTENT_OVERLAY = 0x66000000;
     public static final int ROW_HOVER = 0x18FFFFFF;
     public static final int ROW_DIVIDER = 0x18FFFFFF;
 

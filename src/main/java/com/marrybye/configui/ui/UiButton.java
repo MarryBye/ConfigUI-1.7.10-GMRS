@@ -79,7 +79,7 @@ public final class UiButton extends UiComponent {
 
     @Override
     public void mouseReleased(int mouseX, int mouseY, int button) {
-        if (!pressed) {
+        if (!pressed || button == -1) {
             return;
         }
         pressed = false;

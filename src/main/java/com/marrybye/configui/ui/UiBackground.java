@@ -10,7 +10,7 @@ public final class UiBackground extends UiComponent {
     private final Gui gui = new Gui();
     private int topBar = UiTheme.TOP_BAR;
     private int bottomBar = UiTheme.BOTTOM_BAR;
-    private int overlay = 0x7A000000;
+    private int overlay = UiTheme.CONTENT_OVERLAY;
 
     public UiBackground setBars(int topBar, int bottomBar) {
         this.topBar = topBar;

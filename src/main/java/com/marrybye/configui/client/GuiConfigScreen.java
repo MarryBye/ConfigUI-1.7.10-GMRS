@@ -3,6 +3,7 @@ package com.marrybye.configui.client;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
@@ -348,6 +349,8 @@ public class GuiConfigScreen extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         background.render(mouseX, mouseY);
+        Gui.drawRect(0, UiTheme.TOP_BAR - 1, width, UiTheme.TOP_BAR, 0x40FFFFFF);
+        Gui.drawRect(0, height - UiTheme.BOTTOM_BAR, width, height - UiTheme.BOTTOM_BAR + 1, 0x40FFFFFF);
         title.render(mouseX, mouseY);
 
         for (UiButton button : categoryButtons) {
